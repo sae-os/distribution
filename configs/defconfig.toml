@@ -1,0 +1,51 @@
+[kernel.scheduler]
+selftest = false
+debug = false
+
+[kernel.time]
+pit = true
+rtc = true
+apic_timer = true
+tsc = true
+
+[kernel.mm]
+selftest = false
+paging_debug = false
+stress = false
+lock_debug = false
+poison = false
+guard_test = false
+allocator_stats = false
+
+[kernel.drivers]
+serial = true
+framebuffer = true
+vga_text = true
+keyboard = true
+gpm = true
+virtio_blk = true
+virtio_rng = true
+virtio_gpu = true
+bochs_vbe = true
+e1000 = true
+
+[kernel.arch.x86_64]
+apic = true
+iommu = true
+
+[kernel.sound]
+ac97 = true
+hda = true
+
+[kernel.fs]
+procfs = true
+
+[kernel.shell]
+kernel_shell = true
+
+[kernel.testing]
+boot_test = false
+user_test = false
+fault_test = false
+panic_lock_test = false
+qemu_exit = false

@@ -1,0 +1,53 @@
+[workspace]
+resolver = "3"
+members = [
+    "sources/crypto",
+    "sources/elf",
+    "sources/abi/vdso-abi",
+    "sources/runtime/ldso",
+    "sources/userland/libcrypto",
+    "sources/userland/libopenssl",
+    "sources/kernel",
+    "sources/c-api/core",
+    "sources/c-api/macros",
+    "sources/c-sdk/mkheaders",
+    "sources/mkinitramfs",
+    "tools/host-tests",
+    "sources/kernel/kani-ring",
+    "sources/kernel/kani-mapping",
+    "sources/kernel/kani-buddy",
+    "sources/ratconf",
+    "sources/userland/coreutils",
+    "sources/userland/getty",
+    "sources/userland/hello",
+    "sources/userland/init",
+    "sources/runtime/libsaeos",
+    "sources/userland/login",
+    "sources/userland/sh",
+    "sources/userland/sshd",
+    "userspace/usertest",
+]
+
+# Plain `cargo build`/`cargo clippy` cover the kernel and host tools. User
+# programs only build for userspace/x86_64-saeos.json with core rebuilt
+# from source: `make userspace` (and `make clippy`) handle them.
+default-members = [
+    "sources/abi/vdso-abi",
+    "sources/kernel",
+    "sources/c-api/core",
+    "sources/c-api/macros",
+    "sources/c-sdk/mkheaders",
+    "sources/mkinitramfs",
+    "tools/host-tests",
+    "sources/ratconf",
+]
+
+[workspace.package]
+edition = "2024"
+
+[profile.dev-kernel]
+inherits = "dev"
+opt-level = 2
+debug = true
+debug-assertions = true
+overflow-checks = true

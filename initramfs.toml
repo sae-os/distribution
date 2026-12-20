@@ -1,0 +1,231 @@
+# What goes into the initramfs, built by `tools/mkinitramfs` (`make initramfs`).
+# Sources are relative to this file. Each entry may also be a build output.
+
+# Everything under initramfs/ appears at /.
+[[tree]]
+source = "initramfs"
+target = "/"
+
+# Demo console password. Set the mode explicitly outside the default tree.
+[[file]]
+source = "sources/account-data/console.shadow"
+target = "/etc/shadow"
+mode = 0o600
+
+# User programs (built by `make userspace` for userspace/x86_64-saeos.json).
+[[file]]
+source = "target/x86_64-saeos/release/hello"
+target = "/bin/hello"
+mode = 0o755
+
+# Test image only (`make initramfs-test`): the QEMU user-test init.
+[[file]]
+source = "target/x86_64-saeos/release/usertest"
+target = "/test/bin/usertest"
+mode = 0o755
+test = true
+
+# Userspace: init, console login, the shell, and the tools.
+[[file]]
+source = "target/x86_64-saeos/release/init"
+target = "/sbin/init"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/getty"
+target = "/bin/getty"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/login"
+target = "/bin/login"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/sh"
+target = "/bin/sh"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/ls"
+target = "/bin/ls"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/cat"
+target = "/bin/cat"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/echo"
+target = "/bin/echo"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/mkdir"
+target = "/bin/mkdir"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/rm"
+target = "/bin/rm"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/mv"
+target = "/bin/mv"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/ln"
+target = "/bin/ln"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/mount"
+target = "/bin/mount"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/umount"
+target = "/bin/umount"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/sync"
+target = "/bin/sync"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/stat"
+target = "/bin/stat"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/true"
+target = "/bin/true"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/false"
+target = "/bin/false"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/clear"
+target = "/bin/clear"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/chvt"
+target = "/bin/chvt"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/chsh"
+target = "/bin/chsh"
+mode = 0o4755
+
+[[file]]
+source = "target/x86_64-saeos/release/su"
+target = "/bin/su"
+mode = 0o4755
+
+# Test image only: the shell test script and its expected output.
+[[file]]
+source = "userspace/tests/script.sh"
+target = "/test/script.sh"
+test = true
+
+[[file]]
+source = "userspace/tests/script.expected"
+target = "/test/script.expected"
+test = true
+
+[[file]]
+source = "target/x86_64-saeos/release/lspci"
+target = "/bin/lspci"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/sleep"
+target = "/bin/sleep"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/play"
+target = "/bin/play"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/fbinfo"
+target = "/bin/fbinfo"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/fbtest"
+target = "/bin/fbtest"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/modetest"
+target = "/bin/modetest"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/badapple"
+target = "/bin/badapple"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/ping"
+target = "/bin/ping"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/ip"
+target = "/bin/ip"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/curl"
+target = "/bin/curl"
+mode = 0o755
+
+# The sound test's WAV (made by scripts/make-test-tone.py).
+[[file]]
+source = "target/test-tone.wav"
+target = "/test/tone.wav"
+test = true
+
+# The Bad Apple player's test clip (made by scripts/make-test-clip.py).
+[[file]]
+source = "target/clip.bav"
+target = "/test/clip.bav"
+test = true
+
+[[file]]
+source = "target/clip.wav"
+target = "/test/clip.wav"
+test = true
+
+[[directory]]
+target = "/home/sae"
+uid = 1000
+gid = 1000
+mode = 0o700
+
+[[file]]
+source = "target/x86_64-saeos/release/id"
+target = "/bin/id"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/sshd"
+target = "/bin/sshd"
+mode = 0o755
+
+[[file]]
+source = "target/x86_64-saeos/release/sysctl"
+target = "/bin/sysctl"
+mode = 0o755

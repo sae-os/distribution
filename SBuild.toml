@@ -1,0 +1,19 @@
+[project]
+name = "SaeOS"
+description = "Sreehari Anil Experiment of an Operating System"
+version = "0.1.0"
+
+[workspace]
+members = [
+    "sources/kernel",
+    "tools/host-tests",
+    "sources/ratconf",
+]
+
+[build]
+default_profile = "dev"
+
+[config]
+roots = [
+    "sources/kernel/SBuild.toml",
+]

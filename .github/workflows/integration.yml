@@ -1,0 +1,25 @@
+name: Distribution checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399
+      - name: Assemble the locked SaeOS workspace
+        run: |
+          mess=$(nix build --no-link --print-out-paths github:sae-os/mess/a67fea10e8ab1842807da3bb3bf74be7c33069d3)
+          export PATH="$mess/bin:$PATH"
+          mess init
+          mess validate --locked
+          mess sync -j 3
+          make check-nix-sources
+      - run: nix develop -c make defconfig check host-test

@@ -1,0 +1,27 @@
+/target
+/bin
+/build
+result
+/result
+/.config
+/.config.old
+/.config.cargo.toml
+/defconfig.toml
+/initramfs/output.wav
+# make badapple-data: generated from the original video, never committed.
+/initramfs/badapple/
+scripts/__pycache__/
+/.mess/
+
+/sources/elf/
+/sources/crypto/
+/sources/ratconf/
+/sources/mkinitramfs/
+/sources/c-api/
+/sources/abi/
+/sources/account-data/
+/sources/kernel/
+/sources/runtime/
+/sources/c-sdk/
+/sources/ports/
+/sources/userland/

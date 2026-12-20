@@ -1,0 +1,40 @@
+name: SaeOS desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399
+      - name: Assemble the locked SaeOS workspace
+        run: |
+          mess=$(nix build --no-link --print-out-paths github:sae-os/mess/a67fea10e8ab1842807da3bb3bf74be7c33069d3)
+          export PATH="$mess/bin:$PATH"
+          mess init
+          mess validate --locked
+          mess sync -j 3
+          make check-nix-sources
+      - name: Install host generators and QEMU
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm lld nasm ninja-build libwayland-bin \
+            libglib2.0-dev gperf ncurses-bin qemu-system-x86 ovmf python3-venv
+          python3 -m venv "$RUNNER_TEMP/build-tools"
+          "$RUNNER_TEMP/build-tools/bin/pip" install meson==1.8.4
+          echo "$RUNNER_TEMP/build-tools/bin" >> "$GITHUB_PATH"
+      - name: Test both firmware paths without supplementary groups
+        run: |
+          export OVMF_PATH="$RUNNER_TEMP/OVMF.fd"
+          cat /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_CODE_4M.fd > "$OVMF_PATH"
+          make wayland-abi-test
+          make desktop-test
+          make desktop-gop-test
