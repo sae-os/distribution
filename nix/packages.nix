@@ -34,7 +34,7 @@ let
             if package[key] != value:
                 raise SystemExit(f"stale package metadata for {key}")
         PY
-        sha256sum Cargo.lock std-library.Cargo.lock > "$TMPDIR/locks"
+        sha256sum Cargo.lock sources/kernel/Cargo.lock std-library.Cargo.lock > "$TMPDIR/locks"
         make defconfig
         runHook postBuild
       '';

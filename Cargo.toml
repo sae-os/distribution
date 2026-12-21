@@ -1,4 +1,5 @@
 [workspace]
+exclude = ["sources/kernel"]
 resolver = "3"
 members = [
     "sources/crypto",
@@ -7,15 +8,11 @@ members = [
     "sources/runtime/ldso",
     "sources/userland/libcrypto",
     "sources/userland/libopenssl",
-    "sources/kernel",
     "sources/c-api/core",
     "sources/c-api/macros",
     "sources/c-sdk/mkheaders",
     "sources/mkinitramfs",
     "tools/host-tests",
-    "sources/kernel/kani-ring",
-    "sources/kernel/kani-mapping",
-    "sources/kernel/kani-buddy",
     "sources/ratconf",
     "sources/userland/coreutils",
     "sources/userland/getty",
@@ -28,12 +25,11 @@ members = [
     "userspace/usertest",
 ]
 
-# Plain `cargo build`/`cargo clippy` cover the kernel and host tools. User
+# Plain `cargo build`/`cargo clippy` cover host tools. User
 # programs only build for userspace/x86_64-saeos.json with core rebuilt
 # from source: `make userspace` (and `make clippy`) handle them.
 default-members = [
     "sources/abi/vdso-abi",
-    "sources/kernel",
     "sources/c-api/core",
     "sources/c-api/macros",
     "sources/c-sdk/mkheaders",
@@ -44,10 +40,3 @@ default-members = [
 
 [workspace.package]
 edition = "2024"
-
-[profile.dev-kernel]
-inherits = "dev"
-opt-level = 2
-debug = true
-debug-assertions = true
-overflow-checks = true

@@ -84,17 +84,17 @@ dynamic-image: dynamic-sdk target/v12/.built target/v13/.built target/v14/.built
 	$(DYN_CC) -pie -O2 $(C_SDK_SRC)/vdso-test.c -o $(VER_TEST)/vdso-test
 	python3 scripts/check-plt.py $(C_SDK)/tests
 	$(MKINITRAMFS) build $(C_SDK_SRC)/dynamic.toml -o $(C_SDK)/tests/dynamic.cpio
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 
 .PHONY: vdso-test
 vdso-test: dynamic-image
 	INITRAMFS=$(C_SDK)/tests/dynamic.cpio CMDLINE='init=/test/vdso-test' QEMU_TEST_EXPECT='vdso test PASS' ./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/dynamic.cpio CMDLINE='init=/test/vdso-test' QEMU_TEST_EXPECT='vdso test PASS' ./scripts/run-qemu-test.sh $(UEFI_TEST_IMAGE) -m 1G -smp 2
 
 ldso-test: dynamic-image
 	INITRAMFS=$(C_SDK)/tests/dynamic.cpio CMDLINE='init=/test/dynamic' QEMU_TEST_EXPECT="$$(printf 'namespace isolation PASS\nloader introspection PASS\naudit lifecycle PASS\naudit client PASS\nversions: checking TEST_2\nnumber@TEST_1 mode=lazy\nversioning and mixed ABI PASS\nlazy binding and statistics PASS\ndynamic fini PASS\npreload chain PASS\npreload fini PASS\none.so => /test/one.so\nwarning: cannot open preload')" ./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/dynamic.cpio CMDLINE='init=/test/dynamic' QEMU_TEST_EXPECT="$$(printf 'namespace isolation PASS\nloader introspection PASS\naudit lifecycle PASS\naudit client PASS\nversions: checking TEST_2\nnumber@TEST_1 mode=lazy\nversioning and mixed ABI PASS\nlazy binding and statistics PASS\ndynamic fini PASS\npreload chain PASS\npreload fini PASS\none.so => /test/one.so\nwarning: cannot open preload')" ./scripts/run-qemu-test.sh $(UEFI_TEST_IMAGE) -m 1G -smp 2
 
 ldso-kernel-test dlopen-test ldso-tls-test ldso-preload-test rtld-next-test ldso-lazy-test ldso-debug-test ldso-binding-test: ldso-test
@@ -102,7 +102,7 @@ ldso-kernel-test dlopen-test ldso-tls-test ldso-preload-test rtld-next-test ldso
 .PHONY: ldso-namespace-stress-test
 ldso-namespace-stress-test: ldso-stress-test
 ldso-stress-test: dynamic-image
-	cargo build --release -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) bios PROFILE=release FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/dynamic.cpio CMDLINE='init=/test/dynamic -- stress' QEMU_TEST_EXPECT='dynamic stress PASS' QEMU_TEST_TIMEOUT=3600 ./scripts/run-qemu-test.sh ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/release/$(KERNEL) $(ACCEL_ARGS) -m 1G -smp 2
 
 ldso-host-test:

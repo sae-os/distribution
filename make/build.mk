@@ -1,3 +1,5 @@
+.PHONY: bios uefi asm asm-bios asm-uefi
+
 # Explicit firmware targets ignore BOOT. Validate implicit selection before
 # using it to form a prerequisite name.
 ifneq ($(filter all image install-image,$(or $(MAKECMDGOALS),all)),)
@@ -7,7 +9,7 @@ endif
 all: image
 
 bios uefi: olddefconfig
-	$(call build-kernel,$@,dev)
+	+$(call build-kernel,$@,dev)
 
 .PHONY: image image-bios image-uefi install-image check-destdir
 image: image-$(BOOT)
@@ -42,16 +44,5 @@ install-image: check-destdir image
 
 asm: asm-bios asm-uefi
 
-asm-bios: olddefconfig
-	cargo rustc -p $(KERNEL) \
-		--target $(BIOS_TARGET) \
-		$(FEATURE_ARGS) \
-		-- \
-		--emit=asm
-
-asm-uefi: olddefconfig
-	cargo rustc -p $(KERNEL) \
-		--target $(UEFI_TARGET) \
-		$(FEATURE_ARGS) \
-		-- \
-		--emit=asm
+asm-bios asm-uefi: olddefconfig
+	+$(KERNEL_MAKE) $@ FEATURES='$(FEATURES)'

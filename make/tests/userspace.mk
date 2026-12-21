@@ -6,9 +6,9 @@
 # failing program's exit(code) could arrive as exit(0).
 USER_TEST_RUN = INITRAMFS=$(INITRAMFS_TEST_IMAGE) ./scripts/run-qemu-test.sh
 user-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	$(call user_tests,$(BIOS_TEST_IMAGE))
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	$(call user_tests,$(UEFI_TEST_IMAGE))
 
 define user_tests
@@ -26,7 +26,7 @@ define user_tests
 endef
 
 usb-keyboard-test: initramfs-test
-	$(USB_KEYBOARD_BUILD) --target $(BIOS_TARGET) --features $(USB_KEYBOARD_FEATURES),vga-text
+	+$(USB_KEYBOARD_BUILD) bios FEATURES='$(USB_KEYBOARD_FEATURES),vga-text'
 	python3 ./scripts/account-test.py --usb-keyboard $(INITRAMFS_TEST_IMAGE) ./scripts/runner-bios-x86_64.sh $(USB_KEYBOARD_BIOS) $(ACCEL_ARGS)
-	$(USB_KEYBOARD_BUILD) --target $(UEFI_TARGET) --features $(USB_KEYBOARD_FEATURES),framebuffer
+	+$(USB_KEYBOARD_BUILD) uefi FEATURES='$(USB_KEYBOARD_FEATURES),framebuffer'
 	python3 ./scripts/account-test.py --usb-keyboard $(INITRAMFS_TEST_IMAGE) ./scripts/runner-uefi-x86_64.sh $(USB_KEYBOARD_UEFI) $(ACCEL_ARGS)

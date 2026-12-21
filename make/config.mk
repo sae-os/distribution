@@ -1,18 +1,20 @@
-menuconfig: sources/ratconf/Cargo.toml
+.PHONY: menuconfig defconfig tinyconfig olddefconfig savedefconfig
+
+menuconfig:
 	$(RATCONF) menuconfig
 
-defconfig: sources/ratconf/Cargo.toml
+defconfig:
 	$(RATCONF) defconfig
 
-tinyconfig: sources/ratconf/Cargo.toml
+tinyconfig:
 	$(RATCONF) tinyconfig
 
-olddefconfig: sources/ratconf/Cargo.toml
+olddefconfig:
 	$(RATCONF) olddefconfig
 
-savedefconfig: sources/ratconf/Cargo.toml
+savedefconfig:
 	$(RATCONF) savedefconfig
 
 .PHONY: randconfig
-randconfig: sources/ratconf/Cargo.toml
+randconfig:
 	$(RATCONF) randconfig

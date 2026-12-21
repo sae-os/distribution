@@ -2,6 +2,7 @@
   pkgs,
   toolchain,
   deps,
+  tools,
 }:
 let
   inherit (toolchain) rustToolchain;
@@ -61,7 +62,8 @@ let
         ]
         ++ pkgs.lib.optional pkgs.stdenv.hostPlatform.isLinux pkgs.kmod
         ++ extra
-        ++ deps.isoTools;
+        ++ deps.isoTools
+        ++ pkgs.lib.optional (tools ? ratconf) tools.ratconf;
       PKG_CONFIG_PATH_FOR_BUILD = "${pkgs.wayland-scanner.dev}/lib/pkgconfig";
       # Host TableGen needs the Nix sysroot. Guest builds use unwrapped Clang.
       SAEOS_HOST_CC = "${pkgs.llvmPackages.clang}/bin/clang";
@@ -85,4 +87,20 @@ in
       (import ./verification/verus.nix { inherit pkgs; })
     ]
   );
+}
+// pkgs.lib.optionalAttrs (tools ? ratconf) {
+  kernel = pkgs.mkShell {
+    packages = [
+      rustToolchain
+      tools.ratconf
+      tools.mess
+      pkgs.git
+      pkgs.gnumake
+      pkgs.nasm
+      pkgs.lld
+      pkgs.binutils
+      pkgs.file
+      pkgs.python3
+    ];
+  };
 }

@@ -1,4 +1,13 @@
+# A partial checkout cannot run the distribution Cargo workspace.
+# Prefer local Ratconf when Cargo can load it. Never mask command failures.
+ifeq ($(origin RATCONF),undefined)
+RATCONF := ratconf
+ifneq ($(wildcard sources/ratconf/Cargo.toml),)
+ifeq ($(shell cargo metadata --no-deps --format-version 1 >/dev/null 2>&1 && echo yes),yes)
 RATCONF := cargo run --quiet -p ratconf --
+endif
+endif
+endif
 KERNEL := saeos
 BIOS_TARGET := x86_64-unknown-none
 UEFI_TARGET := x86_64-unknown-uefi
@@ -14,13 +23,13 @@ define read-features
 $(eval FEATURES := $(shell $(RATCONF) features))$(if $(filter-out 0,$(.SHELLSTATUS)),$(error Cannot resolve kernel features))$(FEATURES)
 endef
 FEATURES = $(read-features)
-FEATURE_ARGS = $(if $(FEATURES),--features $(FEATURES))
+KERNEL_MAKE = $(MAKE) --no-print-directory -C sources/kernel O="$(abspath target)"
 
 # Firmware names are also the public kernel targets.
 kernel-target = $(if $(filter uefi,$1),$(UEFI_TARGET),$(BIOS_TARGET))
 profile-dir = $(if $(filter dev,$1),debug,$1)
 kernel-file = target/$(call kernel-target,$1)/$(call profile-dir,$2)/$(KERNEL)$(if $(filter uefi,$1),.efi)
-build-kernel = cargo build -p $(KERNEL) --profile $2 --target $(call kernel-target,$1) $(FEATURE_ARGS)
+build-kernel = $(KERNEL_MAKE) $1 PROFILE=$2 FEATURES='$(FEATURES)'
 
 # The initramfs (built from initramfs.toml) and kernel command line given to
 # the run and debug targets: make run BOOT=bios BUILD=debug CMDLINE="loglevel=debug".

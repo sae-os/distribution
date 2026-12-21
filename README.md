@@ -38,21 +38,23 @@ request in each changed project. Maintainers update the distribution pins
 after those changes merge. Use `mess validate --locked` and `mess status`
 to inspect the workspace.
 
-## Partial source checkouts
+## Build just the kernel
 
-With a profile-aware MESS, run these commands after `mess init` from the
-distribution directory to work on kernel sources:
+From the distribution directory after `mess init`, fetch the kernel, ELF,
+crypto and ABI repositories and enter the Linux kernel development shell.
 
 ```sh
 mess sync --profile kernel
-mess status --profile kernel --check
+nix develop .#kernel
+make defconfig
+make bios uefi
+make kernel-check
 ```
 
-The `kernel`, `libc` and `userspace` profiles share the same revision pins.
-The libc selection includes the runtime, header tools and account test data.
-Each selection applies to one command. Plain `mess sync` uses the default
-`full` profile and fills in missing repositories. Use it before building
-with the distribution Cargo workspace, which still requires all members.
+The [kernel build guide](docs/build.md#kernel-only-builds) lists the output
+paths and native prerequisites. Run `mess sync` to fill in the rest of the
+workspace before building a full image. The `libc` and `userspace` profiles
+remain available for source checkouts.
 
 ## Documentation
 
