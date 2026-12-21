@@ -1,5 +1,34 @@
 # Building SaeOS
 
+## Kernel-only builds
+
+Use the [kernel checkout](../README.md#build-just-the-kernel) for either firmware
+target. The kernel workspace owns its Cargo lockfile, build profiles, compiler
+flags and Kani packages. The distribution supplies the toolchain pin, presets
+and sibling source paths. The shared crates inherit the Rust edition from
+the distribution manifest, so keep the distribution checkout.
+
+Run these targets from the distribution root:
+
+| Command | Output or action |
+| --- | --- |
+| `make bios` | `target/x86_64-unknown-none/debug/saeos` |
+| `make uefi` | `target/x86_64-unknown-uefi/debug/saeos.efi` |
+| `make kernel-check` | Check both firmware targets |
+| `make kernel-clippy` | Run Clippy with warnings as errors |
+| `make asm` | Emit assembly for both targets |
+
+Use `make menuconfig` to customize the configuration. An explicit
+`RATCONF=/path/to/ratconf` takes precedence. Make uses local Ratconf when
+its manifest exists and Cargo can load the distribution workspace.
+Otherwise it runs `ratconf` from PATH, supplied by both Linux Nix shells.
+A failed configuration command stops the build.
+
+For native kernel builds install the Rust toolchain and assembly tools below,
+Python, Make and Ratconf. For direct kernel Cargo commands, change to
+`sources/kernel` first so Cargo loads the kernel compiler flags.
+Full checks, host tests, QEMU and image packaging require a full checkout.
+
 ## Native builds
 
 [Initialize and sync the workspace](../README.md#work-on-saeos) before using Make.

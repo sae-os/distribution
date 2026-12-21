@@ -23,3 +23,25 @@ jobs:
           mess sync -j 3
           make check-nix-sources
       - run: nix develop -c make defconfig check host-test
+
+  kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399
+      - name: Build both firmware targets from the kernel profile
+        run: |
+          nix develop .#kernel -c bash -euc '
+            mess init
+            mess sync --profile kernel
+            mess status --profile kernel --check
+            test "$(echo sources/*)" = "sources/abi sources/crypto sources/elf sources/kernel"
+            make defconfig
+            make bios uefi kernel-check
+            file target/x86_64-unknown-none/debug/saeos | grep "ELF 64-bit"
+            file target/x86_64-unknown-uefi/debug/saeos.efi | grep -E "EFI.*application"
+            git diff --exit-code -- Cargo.lock
+            git -C sources/kernel diff --exit-code -- Cargo.lock
+          '

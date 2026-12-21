@@ -32,7 +32,10 @@
         };
         apps = import ./nix/apps.nix { inherit pkgs packages; };
         checks = import ./nix/checks.nix { inherit pkgs packages toolchain source; };
-        devShells = import ./nix/shell.nix { inherit pkgs toolchain deps; };
+        devShells = import ./nix/shell.nix {
+          inherit pkgs toolchain deps;
+          tools = dev-tools.packages.${system} or { };
+        };
       }
     );
 }
