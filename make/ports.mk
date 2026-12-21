@@ -36,10 +36,10 @@ c-runtime-test:
 	CARGO_TARGET_DIR=target/c-runtime-rust $(USER_BUILD) -p usertest --features c-runtime-test
 	./scripts/check-user-elf.sh target/c-runtime-rust/x86_64-saeos/release/usertest
 	$(MKINITRAMFS) build $(C_SDK_SRC)/runtime-initramfs.toml -o target/c-runtime-rust/initramfs.cpio
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	INITRAMFS=target/c-runtime-rust/initramfs.cpio CMDLINE='init=/test/runtime -- c-runtime' QEMU_TEST_EXPECT="$$(printf 'usertest: allocation failure rollback PASS\nusertest: C runtime PASS\nusertest: C exit handlers PASS')" \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 4
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	INITRAMFS=target/c-runtime-rust/initramfs.cpio CMDLINE='init=/test/runtime -- c-runtime' QEMU_TEST_EXPECT="$$(printf 'usertest: allocation failure rollback PASS\nusertest: C runtime PASS\nusertest: C exit handlers PASS')" \
 		./scripts/run-qemu-test.sh $(UEFI_TEST_IMAGE) -m 1G -smp 4
 
@@ -66,7 +66,7 @@ endif
 		$(C_SDK_SRC)/process-bench.c -o $(PROCESS_BENCH_DIR)/process-bench
 	./scripts/check-user-elf.sh $(PROCESS_BENCH_DIR)/process-bench
 	$(MKINITRAMFS) build $(C_SDK_SRC)/process-bench.toml -o $(PROCESS_BENCH_DIR)/overlay.cpio
-	cargo build -p $(KERNEL) --profile $(DEV_KERNEL_PROFILE) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) bios PROFILE=$(DEV_KERNEL_PROFILE) FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	python3 scripts/process-bench.py --initramfs "$(PROCESS_BENCH_INITRAMFS)" \
 		--overlay $(PROCESS_BENCH_DIR)/overlay.cpio --profile $(DEV_KERNEL_PROFILE) \
 		--mode $(PROCESS_BENCH_MODE) --runs $(PROCESS_BENCH_RUNS) \
@@ -82,7 +82,7 @@ c-sdk-test: c-sdk headers_check
 	./scripts/check-user-elf.sh $(C_SDK)/tests/file-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/process-test
 	$(MKINITRAMFS) build $(C_SDK_SRC)/test-initramfs.toml --add-manifest $(C_SDK_GUEST) -o $(C_SDK)/tests/initramfs.cpio
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/smoke -- sdk' QEMU_TEST_EXPECT='saeos C SDK: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/files' QEMU_TEST_EXPECT='saeos C files: PASS' \
@@ -128,9 +128,9 @@ wayland-abi-test: dynamic-sdk
 	mkdir -p $(C_SDK)/tests
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -pie -O2 sources/ports/wayland/wayland-abi-test.c -o $(C_SDK)/tests/wayland-abi-test
 	$(MKINITRAMFS) build sources/ports/wayland/wayland-abi.toml -o $(C_SDK)/tests/wayland-abi.cpio
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/wayland-abi.cpio CMDLINE='init=/test/wayland-abi-test' QEMU_TEST_EXPECT='wayland abi test PASS' ./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/wayland-abi.cpio CMDLINE='init=/test/wayland-abi-test' QEMU_TEST_EXPECT='wayland abi test PASS' ./scripts/run-qemu-test.sh $(UEFI_TEST_IMAGE) -m 1G -smp 2
 
 wayland-fetch:
@@ -149,7 +149,7 @@ initramfs-wayland: initramfs-gnu wayland-ports
 endif
 
 wayland-test: initramfs-wayland
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test,virtio-gpu,gpm
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,virtio-gpu,gpm'
 	INITRAMFS=$(C_PORTS)/initramfs-wayland.cpio CMDLINE='init=/bin/sh -- /usr/bin/run-wayland-test.sh' \
 		QEMU_TEST_EXPECT='saeos-wl-demo: committed' \
 		QEMU_TEST_SCREENDUMPS="$$(printf '%s\n' 'saeos-wl-demo: committed|$(abspath target/wayland-bios.ppm)|saeos-gpu-a')" \
@@ -158,21 +158,21 @@ wayland-test: initramfs-wayland
 
 gnu-coreutils-test: initramfs-gnu
 	$(MKINITRAMFS) build target/initramfs-gnu.toml --add-manifest sources/ports/coreutils/gnu-switch-test.toml -o $(C_PORTS)/gnu-coreutils-test.cpio
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,virtio-rng,user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,virtio-rng,user-test'
 	INITRAMFS=$(C_PORTS)/gnu-coreutils-test.cpio CMDLINE='loglevel=warn init=/bin/sh -- /test/gnu-switch-test.sh' \
 		QEMU_TEST_EXPECT="$$(printf 'GNU coreutils.*9\.7\nlibc\.so\.1 => /lib/libc\.so\.1\n/dev/tty\ntty-silent-status-0\nnot a tty\nnotty-status-1\nstty-a-status-0\n25 80\nstty-noecho-status-0\nstty-sane-status-0\nstdbuf-auto-ok\n2 /tmp/gnu-work/uniq\.txt\nsha256-status-0\nsysctl-status-0\nmount-status-0\nlspci-status-0\n4755\ndoas-conf-status-0\npatch-cmp-status-0\ngzip-roundtrip-ok\ngawk-sum-60\n/bin/ls\ntime-status-0\nbc-out-42\ndc-out-7\ned-out-hello-saeos\nm4-out-SAEOS-OK\nfind-xargs-count-2\ntar-gz-roundtrip-ok\ncpio-roundtrip-ok\nGNU_CORE_UTILS=y image test: PASS')" \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G $(DEV_RNG)
 
 native-bash-test: initramfs-dev
 	$(MKINITRAMFS) build target/dev-image.toml --add-manifest sources/ports/bash/test-initramfs.toml -o $(C_PORTS)/native-bash-test.cpio
-	cargo build --release -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios PROFILE=release FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	INITRAMFS=$(C_PORTS)/native-bash-test.cpio CMDLINE='loglevel=warn init=/bin/bash -- --noprofile --norc /test/bash-native-test.sh' \
 		QEMU_TEST_TIMEOUT=$${QEMU_TEST_TIMEOUT:-3600} QEMU_TEST_EXPECT="$$(printf 'SaeOS cross-built Bash: PASS\nSaeOS guest-built Bash: PASS')" \
 		./scripts/run-qemu-test.sh ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/release/$(KERNEL) -m $(DEV_RUN_MEM) -smp 2 $(ACCEL_ARGS)
 
 native-coreutils-test: initramfs-dev
 	$(MKINITRAMFS) build target/dev-image.toml --add-manifest sources/ports/coreutils/test-initramfs.toml -o $(C_PORTS)/native-coreutils-test.cpio
-	cargo build --release -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,virtio-rng,user-test
+	+$(KERNEL_MAKE) bios PROFILE=release FEATURES='$(BIOS_TEST_FEATURES),rtc,virtio-rng,user-test'
 	INITRAMFS=$(C_PORTS)/native-coreutils-test.cpio CMDLINE='loglevel=warn init=/bin/bash -- --noprofile --norc /test/coreutils-native-test.sh' \
 		QEMU_TEST_TIMEOUT=$${QEMU_TEST_TIMEOUT:-3600} QEMU_TEST_EXPECT="$$(printf 'GNU Coreutils dynamic smoke suite: PASS\nSaeOS guest-built dynamic Coreutils: PASS')" \
 		./scripts/run-qemu-test.sh ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/release/$(KERNEL) -m $(DEV_RUN_MEM) -smp 1 $(ACCEL_ARGS) $(DEV_RNG)
@@ -182,7 +182,7 @@ c-port-fixture: c-sdk
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/port-test.c -o $(C_SDK)/tests/port-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/port-test
 	bash $(C_SDK_SRC)/prepare-port-test.sh $(C_PORTS)/fixture
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 
 nasm-port-test: nasm-port c-port-fixture
 	$(MKINITRAMFS) build $(C_SDK_SRC)/port-initramfs.toml -o $(C_PORTS)/nasm-test.cpio
@@ -244,7 +244,7 @@ native-dynamic-lua-test: LUA_TEST_FLAGS = -DDYNAMIC_LUA
 native-dynamic-lua-test: export DYNAMIC_LUA_TEST = 1
 native-lua-test native-dynamic-lua-test ldso-bench: initramfs-dev $(LUA_DISTFILE)
 	$(C_SDK)/saeos-cc -O2 -Wall -Wextra -Werror $(LUA_TEST_FLAGS) sources/ports/llvm/native-test.c -o target/native-toolchain/native-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),e1000,rtc,user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),e1000,rtc,user-test'
 	python3 scripts/native-lua-test.py ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/debug/$(KERNEL) $(LUA_DISTFILE) $(if $(filter true,$(KVM)),--kvm)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),e1000,rtc,user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),e1000,rtc,user-test'
 	python3 scripts/native-lua-test.py ./scripts/runner-uefi-x86_64.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi $(LUA_DISTFILE) $(if $(filter true,$(KVM)),--kvm)

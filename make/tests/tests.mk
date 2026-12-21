@@ -9,7 +9,7 @@ USB_KEYBOARD_FEATURES := $(subst $(COMMA)keyboard,,$(TEST_FEATURES)),usb-keyboar
 USB_KEYBOARD_TARGET := target/usb-keyboard
 USB_KEYBOARD_BIOS := $(USB_KEYBOARD_TARGET)/$(BIOS_TARGET)/debug/$(KERNEL)
 USB_KEYBOARD_UEFI := $(USB_KEYBOARD_TARGET)/$(UEFI_TARGET)/debug/$(KERNEL).efi
-USB_KEYBOARD_BUILD := cargo build -p $(KERNEL) --target-dir $(USB_KEYBOARD_TARGET)
+USB_KEYBOARD_BUILD = $(MAKE) --no-print-directory -C sources/kernel O="$(abspath $(USB_KEYBOARD_TARGET))"
 # Enough RAM to exercise frames above 4 GiB.
 TEST_MEM ?= 6G
 # The tests boot the image with /test fixtures and check this marker.

@@ -10,13 +10,13 @@ define storage_roundtrip
 endef
 
 storage-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	$(call storage_roundtrip,$(BIOS_TEST_IMAGE))
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	$(call storage_roundtrip,$(UEFI_TEST_IMAGE))
 
 storage-bench: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	rm -f target/storage-bench.img
 	truncate -s 128M target/storage-bench.img
 	mkfs.ext2 -F -b 4096 -q target/storage-bench.img

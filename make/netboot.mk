@@ -15,15 +15,14 @@ $(error BOOT_TYPE must be bios or uefi, got '$(BOOT_TYPE)')
 endif
 endif
 endif
-NETBOOT_TARGET := $(call kernel-target,$(BOOT_TYPE))
 NETBOOT_TEST_FEATURES := $(if $(filter uefi,$(BOOT_TYPE)),$(UEFI_TEST_FEATURES),$(BIOS_TEST_FEATURES))
 NETBOOT_INITRAMFS_TARGET := $(if $(IS_DEV_ENABLED),$(DEV_INITRAMFS_TARGET),$(INITRAMFS_TARGET))
 NETBOOT_INITRAMFS_IMAGE := $(if $(IS_DEV_ENABLED),$(DEV_INITRAMFS_IMAGE),$(INITRAMFS_IMAGE))
 NETBOOT_PROFILE := $(if $(IS_DEV_ENABLED),$(DEV_KERNEL_PROFILE),dev)
 NETBOOT_KERNEL := $(call kernel-file,$(BOOT_TYPE),$(NETBOOT_PROFILE))
-NETBOOT_KERNEL_BUILD = $(call build-kernel,$(BOOT_TYPE),$(NETBOOT_PROFILE))
+NETBOOT_FEATURES = $(FEATURES)
 ifneq ($(IS_DEV_ENABLED),)
-NETBOOT_KERNEL_BUILD += --features e1000,rtc,virtio-rng,virtio-blk
+NETBOOT_FEATURES += e1000,rtc,virtio-rng,virtio-blk
 endif
 ifeq ($(SWAY),y)
 ifneq ($(filter netboot netboot-serve netboot-test,$(MAKECMDGOALS)),)
@@ -33,7 +32,7 @@ endif
 endif
 NETBOOT_BASE := $(NETBOOT_INITRAMFS_IMAGE)
 NETBOOT_INITRAMFS_IMAGE := target/desktop/netboot-sway.cpio
-NETBOOT_KERNEL_BUILD += --features framebuffer,keyboard,usb-keyboard,usb-mouse,rtc,virtio-gpu
+NETBOOT_FEATURES += framebuffer,keyboard,usb-keyboard,usb-mouse,rtc,virtio-gpu
 .PHONY: netboot-desktop-image
 netboot: netboot-desktop-image
 netboot-desktop-image: $(NETBOOT_INITRAMFS_TARGET) sway-ports
@@ -43,7 +42,7 @@ netboot-desktop-image: $(NETBOOT_INITRAMFS_TARGET) sway-ports
 endif
 netboot: private export CMDLINE := $(CMDLINE)
 netboot: olddefconfig $(NETBOOT_INITRAMFS_TARGET)
-	$(NETBOOT_KERNEL_BUILD)
+	+$(KERNEL_MAKE) $(BOOT_TYPE) PROFILE=$(NETBOOT_PROFILE) FEATURES='$(strip $(NETBOOT_FEATURES))'
 	./scripts/make-netboot.sh $(NETBOOT_KERNEL) $(NETBOOT_INITRAMFS_IMAGE) "$(NETBOOT_ROOT)" "$(BOOT_TYPE)"
 
 netboot-serve: netboot
@@ -51,8 +50,8 @@ netboot-serve: netboot
 
 # Physical USB keyboard validation image, independent of the saved configuration.
 usb-keyboard-iso: initramfs
-	$(USB_KEYBOARD_BUILD) --target $(BIOS_TARGET) --features $(USB_KEYBOARD_FEATURES),vga-text
-	$(USB_KEYBOARD_BUILD) --target $(UEFI_TARGET) --features $(USB_KEYBOARD_FEATURES),framebuffer
+	+$(USB_KEYBOARD_BUILD) bios FEATURES='$(USB_KEYBOARD_FEATURES),vga-text'
+	+$(USB_KEYBOARD_BUILD) uefi FEATURES='$(USB_KEYBOARD_FEATURES),framebuffer'
 	CMDLINE='$(CMDLINE)' ./scripts/make-iso.sh $(USB_KEYBOARD_BIOS) $(USB_KEYBOARD_UEFI) $(INITRAMFS_IMAGE) target/saeos-usb-keyboard.iso
 
 # The ISO booted four ways: BIOS and UEFI, each from a CD and a USB stick.
@@ -62,8 +61,8 @@ usb-keyboard-iso: initramfs
 ISO_TEST_IMAGE := target/saeos-test.iso
 ISO_TEST_RUN = QEMU_TEST_EXPECT='hello from userspace \(/bin/hello, pid 1\)' ./scripts/run-qemu-test.sh ./scripts/runner-iso.sh $(ISO_TEST_IMAGE) $(ACCEL_ARGS) -m 2G
 iso-test: userspace
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	$(MKINITRAMFS) build scripts/iso-test-initramfs.toml -o target/initramfs-iso-test.cpio
 	CMDLINE='init=/bin/hello' ./scripts/make-iso.sh target/$(BIOS_TARGET)/debug/$(KERNEL) target/$(UEFI_TARGET)/debug/$(KERNEL).efi target/initramfs-iso-test.cpio $(ISO_TEST_IMAGE)
 	ISO_FIRMWARE=bios ISO_MEDIUM=cdrom $(ISO_TEST_RUN)
@@ -80,7 +79,7 @@ netboot-test: initramfs-sway-test gop-kernel netboot-desktop-image
 	GOP_SUITE=sessions ./scripts/test-netboot.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi $(DESKTOP_DIR)/sway.cpio "$$work" uefi $(ACCEL_ARGS)
 else
 netboot-test: userspace
-	cargo build -p $(KERNEL) --target $(NETBOOT_TARGET) --features $(NETBOOT_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) $(BOOT_TYPE) FEATURES='$(NETBOOT_TEST_FEATURES),user-test'
 	@set -eu; \
 	work=$$(mktemp -d "$(abspath target)/saeos-netboot-test.XXXXXX"); \
 	trap 'rm -rf -- "$$work"' EXIT; \

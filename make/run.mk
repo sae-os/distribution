@@ -42,6 +42,6 @@ check-launch:
 	@$(LAUNCHER) check $(LAUNCH_SELECTION)
 
 run dev debug: check-launch olddefconfig $(IMAGE_TARGET_$(IMAGE))
-	$(call build-kernel,$(BOOT),$(LAUNCH_PROFILE))
+	+$(call build-kernel,$(BOOT),$(LAUNCH_PROFILE))
 	SAEOS_FEATURES='$(FEATURES)' INITRAMFS='$(IMAGE_FILE_$(IMAGE))' CMDLINE='$(strip $(IMAGE_CMD_$(IMAGE)) $(DEBUG_CMDLINE))' \
 		$(LAUNCHER) make $(LAUNCH_SELECTION)

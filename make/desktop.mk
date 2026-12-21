@@ -7,8 +7,8 @@ DESKTOP_FEATURES := rtc,virtio-gpu,gpm
 
 .PHONY: desktop-probe desktop-kernels initramfs-rootless wayland-rootless-test
 desktop-kernels:
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),$(DESKTOP_FEATURES)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),$(DESKTOP_FEATURES)
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),$(DESKTOP_FEATURES)'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),$(DESKTOP_FEATURES)'
 
 desktop-probe: dynamic-sdk
 	mkdir -p $(DESKTOP_DIR)

@@ -30,9 +30,9 @@ miri:
 # Host tests plus every QEMU test on both boot paths; each run ends with the
 # kernel's own verdict through isa-debug-exit.
 mm-stress: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),boot-test,mm-stress,mm-allocator-stats,paging-debug
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),boot-test,mm-stress,mm-allocator-stats,paging-debug'
 	INITRAMFS=$(INITRAMFS_TEST_IMAGE) CMDLINE='$(TEST_CMDLINE)' ./scripts/run-mm-stress.sh $(BIOS_TEST_IMAGE) -m 16G $(PCI_TEST_DEVICES)
 
 mm-stress-uefi: initramfs-test
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),boot-test,mm-stress,mm-allocator-stats,paging-debug
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),boot-test,mm-stress,mm-allocator-stats,paging-debug'
 	INITRAMFS=$(INITRAMFS_TEST_IMAGE) CMDLINE='$(TEST_CMDLINE)' ./scripts/run-mm-stress.sh $(UEFI_TEST_IMAGE) -m 16G $(PCI_TEST_DEVICES)

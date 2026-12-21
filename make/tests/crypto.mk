@@ -1,15 +1,15 @@
 .PHONY: crypto-test
 # Crypto sockets are local and must work with the IPv4 stack compiled out.
 crypto-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,crypto-user-api
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,crypto-user-api'
 	CMDLINE='init=/test/bin/usertest -- crypto' QEMU_TEST_TIMEOUT=90 QEMU_TEST_EXPECT='usertest: crypto PASS' $(USER_TEST_RUN) $(BIOS_TEST_IMAGE) -m 2G -smp 4 -cpu max -nic none
 	INITRAMFS=$(INITRAMFS_TEST_IMAGE) python3 ./scripts/crypto-init-test.py $(BIOS_TEST_IMAGE)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,crypto-user-api
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,crypto-user-api'
 	CMDLINE='init=/test/bin/usertest -- crypto' QEMU_TEST_TIMEOUT=90 QEMU_TEST_EXPECT='usertest: crypto PASS' $(USER_TEST_RUN) $(UEFI_TEST_IMAGE) -m 2G -smp 4 -cpu max -nic none
 	INITRAMFS=$(INITRAMFS_TEST_IMAGE) python3 ./scripts/crypto-init-test.py $(UEFI_TEST_IMAGE)
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	CMDLINE='init=/test/bin/usertest -- crypto off' QEMU_TEST_TIMEOUT=45 QEMU_TEST_EXPECT='usertest: crypto disabled PASS' $(USER_TEST_RUN) $(BIOS_TEST_IMAGE) -m 2G -nic none
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	CMDLINE='init=/test/bin/usertest -- crypto off' QEMU_TEST_TIMEOUT=45 QEMU_TEST_EXPECT='usertest: crypto disabled PASS' $(USER_TEST_RUN) $(UEFI_TEST_IMAGE) -m 2G -nic none
 
 .PHONY: crypto-host-test crypto-fuzz crypto-miri
@@ -48,9 +48,9 @@ aead-miri:
 	cargo miri test -p host-tests aead_authentication_failure_never_invokes_output_and_consumes_request
 
 openssl-test: initramfs-openssl openssl-test-bin
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),rtc,user-test,e1000
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
 	python3 scripts/openssl-test.py ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/debug/$(KERNEL) $(if $(filter false,$(KVM)),--no-kvm,)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),rtc,user-test,e1000
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000'
 	python3 scripts/openssl-test.py ./scripts/runner-uefi-x86_64.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi $(if $(filter false,$(KVM)),--no-kvm,)
 	$(MAKE) openssl-clock-test KVM=$(KVM)
 
@@ -71,9 +71,9 @@ openssl-test-bin: openssl-port
 	./scripts/check-user-elf.sh $(C_PORTS)/allocation-test
 
 openssl-clock-test: initramfs-openssl openssl-test-bin
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,e1000
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000'
 	python3 scripts/openssl-test.py ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/debug/$(KERNEL) --no-clock $(if $(filter false,$(KVM)),--no-kvm,)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,e1000
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000'
 	python3 scripts/openssl-test.py ./scripts/runner-uefi-x86_64.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi --no-clock $(if $(filter false,$(KVM)),--no-kvm,)
 
 .PHONY: openssl-build-test

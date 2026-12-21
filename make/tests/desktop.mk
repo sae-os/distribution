@@ -25,7 +25,7 @@ sway-bench: initramfs-sway-test desktop-kernels
 GOP_QEMU := $(DEV_RNG) -smp 2 -vga std -nic none
 .PHONY: gop-kernel sway-gop-test sway-gop-session-test sway-gop-bench desktop-gop-test
 gop-kernel:
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),$(DESKTOP_FEATURES)
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),$(DESKTOP_FEATURES)'
 
 sway-gop-test sway-gop-session-test sway-gop-bench: initramfs-sway-test gop-kernel
 	python3 scripts/desktop-test.py $(DESKTOP_DIR)/sway.cpio gop $(if $(filter sway-gop-bench,$@),bench,$(if $(filter sway-gop-test,$@),sway,sessions)) $(UEFI_TEST_IMAGE) $(GOP_QEMU)

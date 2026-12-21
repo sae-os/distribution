@@ -1,6 +1,8 @@
-check: olddefconfig check-std-lock sources/ratconf/Cargo.toml
-	cargo check -p $(KERNEL) --target $(BIOS_TARGET) $(FEATURE_ARGS)
-	cargo check -p $(KERNEL) --target $(UEFI_TARGET) $(FEATURE_ARGS)
+.PHONY: kernel-check kernel-clippy
+kernel-check kernel-clippy: olddefconfig
+	+$(KERNEL_MAKE) $(@:kernel-%=%) FEATURES='$(FEATURES)'
+
+check: kernel-check check-std-lock sources/ratconf/Cargo.toml
 	cargo check -p ratconf
 	$(RATCONF) check
 	cargo check -p mkinitramfs
@@ -17,17 +19,16 @@ check-std-lock:
 # Kernel and userspace code built for the host and tested there
 # (tools/host-tests), plus mkinitramfs, saeos-c-api-core, and mkheaders. `mm-test` is the old name.
 fmt-check:
+	cd sources/kernel && cargo fmt --all -- --check
 	cargo fmt --all -- --check
 
-clippy: olddefconfig
-	cargo clippy -p $(KERNEL) --target $(BIOS_TARGET) $(FEATURE_ARGS) -- -D warnings
-	cargo clippy -p $(KERNEL) --target $(UEFI_TARGET) $(FEATURE_ARGS) -- -D warnings
+clippy: kernel-clippy
 	# The test builds compile code the configured build does not.
-	cargo clippy -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),boot-test -- -D warnings
-	cargo clippy -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test -- -D warnings
+	+$(KERNEL_MAKE) clippy-bios FEATURES='$(BIOS_TEST_FEATURES),boot-test'
+	+$(KERNEL_MAKE) clippy-uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	# And what they leave out: the code behind every optional feature off.
-	cargo clippy -p $(KERNEL) --target $(BIOS_TARGET) --features $(TINY_FEATURES) -- -D warnings
-	cargo clippy -p $(KERNEL) --target $(UEFI_TARGET) --features $(TINY_FEATURES) -- -D warnings
+	+$(KERNEL_MAKE) clippy-bios FEATURES='$(TINY_FEATURES)'
+	+$(KERNEL_MAKE) clippy-uefi FEATURES='$(TINY_FEATURES)'
 	cargo clippy -p ratconf -- -D warnings
 	cargo clippy -p mkinitramfs --all-targets -- -D warnings
 	cargo clippy -p saeos-c-api-core -p saeos-c-api-macros -p mkheaders --all-targets -- -D warnings

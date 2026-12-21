@@ -10,11 +10,11 @@ SOUND_RUN = CMDLINE='init=/test/bin/usertest -- sound' QEMU_TEST_EXPECT="usertes
 Q35_HDA_DEVICES = -machine q35 -device ich9-intel-hda -device hda-output$(COMMA)audiodev=snd
 sound-test: initramfs-test
 	./scripts/check-wav.py --self-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	$(call SOUND_RUN,$(BIOS_TEST_IMAGE),target/sound-bios-ac97.wav,$(AC97_DEVICES))
 	$(call SOUND_RUN,$(BIOS_TEST_IMAGE),target/sound-bios-hda.wav,$(HDA_DEVICES))
 	$(call SOUND_RUN,$(BIOS_TEST_IMAGE),target/sound-bios-q35-hda.wav,$(Q35_HDA_DEVICES))
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	$(call SOUND_RUN,$(UEFI_TEST_IMAGE),target/sound-uefi-ac97.wav,$(AC97_DEVICES))
 	$(call SOUND_RUN,$(UEFI_TEST_IMAGE),target/sound-uefi-hda.wav,$(HDA_DEVICES))
 
@@ -30,9 +30,9 @@ FB_RUN = CMDLINE='saeos.tty=shared init=/test/bin/usertest -- fb $(3)' QEMU_TEST
 	$(USER_TEST_RUN) $(1) -m 2G
 fb-test: initramfs-test
 	./scripts/check-screen.py --self-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	$(call FB_RUN,$(BIOS_TEST_IMAGE),target/fb-bios,960x720,720x400)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	$(call FB_RUN,$(UEFI_TEST_IMAGE),target/fb-uefi,,,'Using firmware GOP framebuffer')
 
 # Bad Apple's player on a generated clip (a square moving for 2 s, then a
@@ -46,9 +46,9 @@ BADAPPLE_RUN = CMDLINE='init=/bin/badapple -- /test/clip.bav /test/clip.wav --ch
 	$(USER_TEST_RUN) $(1) -m 2G -audiodev wav,id=snd,path=$(2).wav $(AC97_DEVICES) $(3)
 badapple-test: initramfs-test
 	./scripts/bav.py --self-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	$(call BADAPPLE_RUN,$(BIOS_TEST_IMAGE),target/badapple-bios)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test'
 	$(call BADAPPLE_RUN,$(UEFI_TEST_IMAGE),target/badapple-uefi)
 
 # VirtIO uses its own scanout while the standard VGA/GOP console keeps drawing.
@@ -65,10 +65,10 @@ GPU_FB_RUN = CMDLINE='saeos.tty=shared init=/test/bin/usertest -- fb-virtio' QEM
 	$(USER_TEST_RUN) $(1) -m 2G $(VIRTIO_GPU)
 
 virtio-gpu-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu'
 	$(call GPU_FB_RUN,$(BIOS_TEST_IMAGE),target/virtio-gpu-bios)
 	$(call BADAPPLE_RUN,$(BIOS_TEST_IMAGE),target/virtio-badapple-bios,$(VIRTIO_GPU))
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu'
 	$(call GPU_FB_RUN,$(UEFI_TEST_IMAGE),target/virtio-gpu-uefi)
 	$(call BADAPPLE_RUN,$(UEFI_TEST_IMAGE),target/virtio-badapple-uefi,$(VIRTIO_GPU))
 
@@ -107,9 +107,9 @@ define MULTI_FB_RUNS
 endef
 
 fb-multi-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu'
 	$(call MULTI_FB_RUNS,$(BIOS_TEST_IMAGE),target/fb-multi-bios)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu'
 	$(call MULTI_FB_RUNS,$(UEFI_TEST_IMAGE),target/fb-multi-uefi)
 
 MODESET_PASS := usertest: modeset PASS
@@ -140,9 +140,9 @@ define MODESET_RUNS
 endef
 
 modeset-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu'
 	$(call MODESET_RUNS,$(BIOS_TEST_IMAGE),target/modeset-bios)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu'
 	$(call MODESET_RUNS,$(UEFI_TEST_IMAGE),target/modeset-uefi)
 
 GPU_BATCH_A := -vga std -nic none -device '{"driver":"virtio-gpu-pci","id":"saeos-gpu-a","addr":"0x05","disable-legacy":"on","max_outputs":2,"outputs":[{"name":"Head A","xres":1024,"yres":768},{"name":"Head B","xres":800,"yres":600}]}'
@@ -196,9 +196,9 @@ define GPU_BATCH_RUNS
 endef
 
 gpu-modeset-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu'
 	$(call GPU_BATCH_RUNS,$(BIOS_TEST_IMAGE),target/gpu-modeset-bios)
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu'
 	$(call GPU_BATCH_RUNS,$(UEFI_TEST_IMAGE),target/gpu-modeset-uefi)
 
 VIRGL_TEST_DISPLAY ?= sdl,gl=core
@@ -218,10 +218,10 @@ define VIRGL_MODESET_RUN
 endef
 
 virtio-gpu-virgl-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu-virgl
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu-virgl'
 	$(call VIRGL_RUN,$(BIOS_TEST_IMAGE))
 	$(call VIRGL_MODESET_RUN,$(BIOS_TEST_IMAGE))
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(UEFI_TEST_FEATURES),user-test,virtio-gpu-virgl
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu-virgl'
 	$(call VIRGL_RUN,$(UEFI_TEST_IMAGE))
 	$(call VIRGL_MODESET_RUN,$(UEFI_TEST_IMAGE))
 
@@ -247,15 +247,15 @@ define COMPOSITOR_RUN
 endef
 
 compositor-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu'
 	$(call COMPOSITOR_RUN,$(BIOS_TEST_IMAGE),target/compositor-bios)
 	CMDLINE='init=/test/bin/usertest -- local-backlog' QEMU_TEST_EXPECT='usertest: local backlog PASS' $(USER_TEST_RUN) $(BIOS_TEST_IMAGE) -m 2G -vga std -nic none
-	cargo build -p $(KERNEL) --target $(UEFI_TARGET) --features $(subst $(COMMA)keyboard,,$(UEFI_TEST_FEATURES)),usb-keyboard,user-test,virtio-gpu
+	+$(KERNEL_MAKE) uefi FEATURES='$(subst $(COMMA)keyboard,,$(UEFI_TEST_FEATURES)),usb-keyboard,user-test,virtio-gpu'
 	$(call COMPOSITOR_RUN,$(UEFI_TEST_IMAGE),target/compositor-uefi,-device qemu-xhci$(COMMA)id=xhci -device usb-kbd$(COMMA)bus=xhci.0$(COMMA)usb_version=1)
 
 .PHONY: gpu-topology-test
 gpu-topology-test: initramfs-test
-	cargo build -p $(KERNEL) --target $(BIOS_TARGET) --features $(BIOS_TEST_FEATURES),user-test,virtio-gpu
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu'
 	CMDLINE='$(MULTI_FB_TEST) -- gpu-topology' QEMU_TEST_EXPECT='usertest: gpu topology PASS' \
 	QEMU_TEST_DISPLAY=dbus QEMU_TEST_DBUS_RESIZE="$$(printf '%s\n' 'usertest: gpu topology waiting for connection|2 800 600' 'usertest: gpu topology waiting for resize|1 1152 864')" \
 	QEMU_TEST_SCREENDUMPS="$$(printf '%s\n' 'usertest: gpu topology resized|$(abspath target/topology-resized.ppm)|saeos-gpu-a|0' 'usertest: gpu topology resized|$(abspath target/topology-connected.ppm)|saeos-gpu-a|1')" \

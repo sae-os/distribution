@@ -16,7 +16,7 @@ run_check() {
                 kani) package=kani-ring ;;
                 *) package=$1 ;;
             esac
-            cargo kani -p "$package"
+            (cd sources/kernel && cargo kani -p "$package")
             ;;
         lean-check)
             require_tool lake
