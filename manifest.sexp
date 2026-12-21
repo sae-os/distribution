@@ -1,4 +1,8 @@
 (workspace (format 1) (name "SaeOS")
+ (default-profile "full")
+ (profile "kernel" (projects "kernel" "elf" "crypto" "abi"))
+ (profile "libc" (projects "runtime" "elf" "abi" "c-api" "c-sdk" "account-data"))
+ (profile "userspace" (projects "userland" "runtime" "elf" "abi" "crypto" "c-api" "c-sdk" "account-data"))
  (project "elf" (path "sources/elf") (remote "https://github.com/sae-os/elf.git") (commit "4fb80f6dc22d7060a5a67210d06bfa046a8583b5"))
  (project "crypto" (path "sources/crypto") (remote "https://github.com/sae-os/crypto.git") (commit "a3dbb131a4942de4aae82dc9022f0a6d62a717a2"))
  (project "ratconf" (path "sources/ratconf") (remote "https://github.com/sae-os/ratconf.git") (commit "55ed511ae197597c5e6eb8fa6f7fe6de54119348"))

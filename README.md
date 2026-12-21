@@ -38,6 +38,22 @@ request in each changed project. Maintainers update the distribution pins
 after those changes merge. Use `mess validate --locked` and `mess status`
 to inspect the workspace.
 
+## Partial source checkouts
+
+With a profile-aware MESS, run these commands after `mess init` from the
+distribution directory to work on kernel sources:
+
+```sh
+mess sync --profile kernel
+mess status --profile kernel --check
+```
+
+The `kernel`, `libc` and `userspace` profiles share the same revision pins.
+The libc selection includes the runtime, header tools and account test data.
+Each selection applies to one command. Plain `mess sync` uses the default
+`full` profile and fills in missing repositories. Use it before building
+with the distribution Cargo workspace, which still requires all members.
+
 ## Documentation
 
 See the [documentation index](docs/README.md) for build and configuration
