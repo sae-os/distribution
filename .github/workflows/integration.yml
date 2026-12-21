@@ -16,7 +16,7 @@ jobs:
       - uses: cachix/install-nix-action@d698718aa798980d17dd749f03beae0b51183399
       - name: Assemble the locked SaeOS workspace
         run: |
-          mess=$(nix build --no-link --print-out-paths github:sae-os/mess/a67fea10e8ab1842807da3bb3bf74be7c33069d3)
+          mess=$(nix build --no-link --print-out-paths .#mess)
           export PATH="$mess/bin:$PATH"
           mess init
           mess validate --locked
