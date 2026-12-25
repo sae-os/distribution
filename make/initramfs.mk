@@ -19,12 +19,12 @@ initramfs-dev: userspace dynamic-sdk native-toolchain dev-tools make-port openss
 	python3 scripts/openssl-image.py --dev
 	$(MKINITRAMFS) build target/dev-image.toml -o $(DEV_INITRAMFS_BASE_IMAGE)
 
-initramfs-gnu: userspace dynamic-sdk coreutils-port gnu-utils-port doas-port
+initramfs-gnu: userspace dynamic-sdk coreutils-port gnu-utils-port doas-port procps-port
 	python3 scripts/gnu-coreutils-image.py -o target/initramfs-gnu.toml
 	$(MKINITRAMFS) build target/initramfs-gnu.toml -o $(INITRAMFS_GNU_IMAGE)
 	@if $(MKINITRAMFS) list $(INITRAMFS_GNU_IMAGE) | grep -q ' /test/'; then \
 		echo "initramfs: $(INITRAMFS_GNU_IMAGE) contains /test" >&2; exit 1; fi
 
-initramfs-dev-gnu: initramfs-dev coreutils-port gnu-utils-port doas-port
+initramfs-dev-gnu: initramfs-dev coreutils-port gnu-utils-port doas-port procps-port
 	python3 scripts/gnu-coreutils-image.py --dev -o target/dev-gnu-image.toml
 	$(MKINITRAMFS) build target/dev-gnu-image.toml -o $(DEV_INITRAMFS_GNU_IMAGE)

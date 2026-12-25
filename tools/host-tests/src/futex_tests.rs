@@ -148,9 +148,9 @@ fn per_thread_signal_masks_and_directed_delivery() {
 #[test]
 fn process_live_thread_counter_identifies_exact_last_exiting_thread() {
     let mut table = ProcessTable::new();
-    let pid = table.create(None, TaskId(1));
-    table.add_thread(pid, TaskId(2)).unwrap();
-    table.add_thread(pid, TaskId(3)).unwrap();
+    let pid = table.create(None, TaskId(1)).unwrap();
+    table.add_thread(pid, TaskId(2), 101).unwrap();
+    table.add_thread(pid, TaskId(3), 102).unwrap();
 
     let proc = table.process_mut(pid).unwrap();
     assert_eq!(proc.live_threads, 3);
@@ -221,7 +221,7 @@ fn stale_thread_pending_signal_ignored_on_sig_ign_and_sigwinch_dfl() {
 
     // Process-level termination check also ignores SIGWINCH with SIG_DFL.
     let mut table = ProcessTable::new();
-    let pid = table.create(None, TaskId(1));
+    let pid = table.create(None, TaskId(1)).unwrap();
     let proc = table.process_mut(pid).unwrap();
     assert_eq!(proc.termination_pending_for(bit(SIGWINCH), 0), None);
 }

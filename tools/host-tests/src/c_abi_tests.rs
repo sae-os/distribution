@@ -33,6 +33,7 @@ fn encode_stat_matches_c_stat_layout() {
             size: 123_456,
             nlink: 7,
             mtime_ns: 1_700_000_000_u64 * 1_000_000_000 + 987_654_321,
+            rdev: 0x8803,
             permissions: Permissions {
                 uid: 1000,
                 gid: 2000,

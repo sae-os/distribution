@@ -78,9 +78,11 @@ c-sdk-test: c-sdk headers_check
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/smoke.c -o $(C_SDK)/tests/smoke
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/file-test.c -o $(C_SDK)/tests/file-test
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/process-test.c -o $(C_SDK)/tests/process-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/linux-test.c -o $(C_SDK)/tests/linux-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/smoke
 	./scripts/check-user-elf.sh $(C_SDK)/tests/file-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/process-test
+	./scripts/check-user-elf.sh $(C_SDK)/tests/linux-test
 	$(MKINITRAMFS) build $(C_SDK_SRC)/test-initramfs.toml --add-manifest $(C_SDK_GUEST) -o $(C_SDK)/tests/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/smoke -- sdk' QEMU_TEST_EXPECT='saeos C SDK: PASS' \
@@ -89,12 +91,14 @@ c-sdk-test: c-sdk headers_check
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/process' QEMU_TEST_EXPECT='saeos C process: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
+	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/linux -- 2' QEMU_TEST_EXPECT='saeos C linux: PASS' \
+		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
 
 nasm-port make-port: %-port: c-sdk
 	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash $(C_SDK_SRC)/build-port.sh $* $(C_SDK) $(C_PORTS)
 	./scripts/check-user-elf.sh $(C_PORTS)/bin/$*
 
-.PHONY: bash-port bash-build-tools native-bash-test coreutils-source coreutils-port gnu-utils-source gnu-utils-port doas-port initramfs-gnu initramfs-dev-gnu native-coreutils-test gnu-coreutils-test
+.PHONY: bash-port bash-build-tools native-bash-test coreutils-source coreutils-port gnu-utils-source gnu-utils-port doas-port procps-port procps-test initramfs-gnu initramfs-dev-gnu native-coreutils-test gnu-coreutils-test
 bash-port: dynamic-sdk
 	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash sources/ports/bash/build.sh $(C_SDK) $(C_PORTS)
 	@readelf -l $(C_PORTS)/bin/bash | grep -q '/lib/ld-saeos-x86_64.so.1'
@@ -155,6 +159,20 @@ wayland-test: initramfs-wayland
 		QEMU_TEST_SCREENDUMPS="$$(printf '%s\n' 'saeos-wl-demo: committed|$(abspath target/wayland-bios.ppm)|saeos-gpu-a')" \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 2G -smp 2 -vga std -nic none $(MULTI_GPU_A_DEVICE)
 	python3 sources/ports/wayland/check-screendump.py $(abspath target/wayland-bios.ppm) ff3366 153600
+
+procps-port: dynamic-sdk
+	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash sources/ports/procps/build.sh $(C_SDK) $(C_PORTS)
+	@readelf -l $(C_PORTS)/procps/bin/ps | grep -q '/lib/ld-saeos-x86_64.so.1'
+	@readelf -d $(C_PORTS)/procps/bin/ps | grep -q 'libc.so.1'
+	@test "$$(readelf -d $(C_PORTS)/procps/bin/ps | grep -c '(NEEDED)')" = 1
+
+# The unmodified ps of Linux must understand the /proc of SaeOS.
+procps-test: userspace procps-port
+	$(MKINITRAMFS) build initramfs.toml --add-manifest sources/ports/procps/test-initramfs.toml -o $(C_PORTS)/procps-test.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
+	INITRAMFS=$(C_PORTS)/procps-test.cpio CMDLINE='loglevel=warn init=/bin/sh -- /test/ps-test.sh' \
+		QEMU_TEST_EXPECT="$$(printf '^ +1 [?] +[0-9:]+ sh\nroot +1 +0 +0 [0-9:]+ [?] +[0-9:]+ /bin/sh /test/ps-test.sh\n^/bin/sh\n^[[]klog-screen[]]\nprocps test: PASS')" \
+		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G
 
 gnu-coreutils-test: initramfs-gnu
 	$(MKINITRAMFS) build target/initramfs-gnu.toml --add-manifest sources/ports/coreutils/gnu-switch-test.toml -o $(C_PORTS)/gnu-coreutils-test.cpio

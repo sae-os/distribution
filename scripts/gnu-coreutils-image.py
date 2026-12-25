@@ -9,7 +9,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# SaeOS Rust coreutils binaries replaced by GNU Coreutils 9.7.
+# SaeOS Rust coreutils binaries replaced by GNU Coreutils 9.7 and procps-ng.
 REPLACED_BINS = {
     "/bin/ls",
     "/bin/cat",
@@ -24,6 +24,7 @@ REPLACED_BINS = {
     "/bin/false",
     "/bin/sleep",
     "/bin/id",
+    "/bin/ps",
 }
 
 REPLACED_DEV_BINS = REPLACED_BINS | {"/bin/sha256sum", "/bin/tar"}
@@ -126,6 +127,14 @@ def main():
     doas_license = doas_root / "LICENSE"
     if doas_license.is_file():
         add_file(doas_license, "/usr/share/licenses/opendoas/LICENSE", 0o644)
+
+    # Inject dynamically linked ps from procps-ng.
+    procps_root = ROOT / "target/saeos-ports/procps"
+    if not (procps_root / "bin/ps").is_file():
+        raise SystemExit(f"missing {procps_root / 'bin/ps'} (run make procps-port first)")
+    add_file(procps_root / "bin/ps", "/bin/ps", 0o755)
+    for name in ("COPYING", "COPYING.LIB"):
+        add_file(procps_root / name, f"/usr/share/licenses/procps-ng/{name}", 0o644)
 
     lines = []
     for kind, items in image.items():
