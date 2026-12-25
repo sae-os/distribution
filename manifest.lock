@@ -18,14 +18,14 @@
   (pin "c-api"
     (path "sources/c-api")
     (remote "https://github.com/sae-os/c-api.git")
-    (commit "cddf3c76018933f3f7acbdb2f33a21b9af7c424a")
-    (oid "cddf3c76018933f3f7acbdb2f33a21b9af7c424a"))
+    (commit "bc7cdde30365365ba38c6de899676e2de6b45455")
+    (oid "bc7cdde30365365ba38c6de899676e2de6b45455"))
 
   (pin "c-sdk"
     (path "sources/c-sdk")
     (remote "https://github.com/sae-os/c-sdk.git")
-    (commit "2665b854846a47c24283821862d0d9411e5703e3")
-    (oid "2665b854846a47c24283821862d0d9411e5703e3"))
+    (commit "b75117b4461cb2c190cc9f65d46771c9fe71babe")
+    (oid "b75117b4461cb2c190cc9f65d46771c9fe71babe"))
 
   (pin "crypto"
     (path "sources/crypto")
@@ -42,8 +42,8 @@
   (pin "kernel"
     (path "sources/kernel")
     (remote "https://github.com/sae-os/kernel.git")
-    (commit "ea84aad61ec2dc37dc4912ae377599f770c56fcf")
-    (oid "ea84aad61ec2dc37dc4912ae377599f770c56fcf"))
+    (commit "260cffebaa20d236293c645d0a35f56d85449792")
+    (oid "260cffebaa20d236293c645d0a35f56d85449792"))
 
   (pin "mkinitramfs"
     (path "sources/mkinitramfs")
@@ -54,8 +54,8 @@
   (pin "ports"
     (path "sources/ports")
     (remote "https://github.com/sae-os/ports.git")
-    (commit "63996693c9848d2912fa49d9568d775733f8862b")
-    (oid "63996693c9848d2912fa49d9568d775733f8862b"))
+    (commit "40ac3f0a68d01ae4f36cefab4de07ab03942fee6")
+    (oid "40ac3f0a68d01ae4f36cefab4de07ab03942fee6"))
 
   (pin "ratconf"
     (path "sources/ratconf")
@@ -66,11 +66,11 @@
   (pin "runtime"
     (path "sources/runtime")
     (remote "https://github.com/sae-os/runtime.git")
-    (commit "a92bafb7cf353f673bdf8c9d455441984bd15ebc")
-    (oid "a92bafb7cf353f673bdf8c9d455441984bd15ebc"))
+    (commit "bfe005a6dc29db46bfb0809791b60aba000d6dae")
+    (oid "bfe005a6dc29db46bfb0809791b60aba000d6dae"))
 
   (pin "userland"
     (path "sources/userland")
     (remote "https://github.com/sae-os/userland.git")
-    (commit "cd1099bb2b1660552e80b52615bd0b2b98c7707a")
-    (oid "cd1099bb2b1660552e80b52615bd0b2b98c7707a")))
+    (commit "cac52d845b667acb5be0dc17e09b6b8456b7d0b3")
+    (oid "cac52d845b667acb5be0dc17e09b6b8456b7d0b3")))
