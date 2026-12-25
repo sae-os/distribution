@@ -15,6 +15,7 @@ mod c_runtime;
 mod compositor;
 mod crypto;
 mod gpu_modeset;
+mod klog;
 mod modeset;
 mod process_memory;
 mod pty;
@@ -156,6 +157,7 @@ fn main(args: Args) -> i32 {
     processes();
     process_memory::run(&args);
     library();
+    klog::run();
     say(b"usertest: PASS\n");
     0
 }

@@ -226,6 +226,11 @@ target = "/bin/sshd"
 mode = 0o755
 
 [[file]]
+source = "target/x86_64-saeos/release/dmesg"
+target = "/bin/dmesg"
+mode = 0o755
+
+[[file]]
 source = "target/x86_64-saeos/release/sysctl"
 target = "/bin/sysctl"
 mode = 0o755

@@ -24,6 +24,8 @@ run inside QEMU. The current codebase includes:
   per-process file descriptors
 - A cpio initramfs loaded by the bootloader, and a Linux-style kernel
   command line (`/proc/cmdline`)
+- A Linux-style kernel log with timestamps and callers: `dmesg`, `/dev/kmsg`,
+  `/proc/kmsg`, `syslog(2)`, and `kernel.dmesg_restrict`
 - Userspace in ring 3: boots to `/sbin/init` and an interactive `/bin/sh`
   with `ls`, `cat`, `echo`, `mkdir`, `rm`, `mv`, `stat`; Linux-numbered
   syscalls (`fork` with copy-on-write, `clone`, `futex`, `execve`, `wait4`,
@@ -74,12 +76,13 @@ grows.
 - [x] Tasks
 - [x] Scheduler
 - [x] Context switching
-- [ ] User mode
-- [ ] Syscalls
-- [ ] Processes
-- [ ] Filesystem
+- [x] User mode
+- [x] Syscalls
+- [x] Processes
+- [x] Filesystem
 - [x] IPv4 networking on QEMU E1000
-- [ ] TCP and additional network devices
+- [x] TCP
+- [ ] Additional network devices
 - [ ] Better hardware support
 - [ ] Rewrite the build system for fun
 - [ ] ...whatever madness comes next
