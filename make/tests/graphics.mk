@@ -236,7 +236,7 @@ badapple-data:
 # xorriso, mtools, dosfstools) come with `nix develop`.
 .PHONY: compositor-test
 define COMPOSITOR_RUN
-	CMDLINE='saeos.test.seat-overflow init=/test/bin/usertest -- compositor' QEMU_TEST_EXPECT="$$(printf '%s\n' 'seat: activation survives input overflow' 'usertest: compositor PASS')" \
+	CMDLINE='quiet saeos.test.seat-overflow init=/test/bin/usertest -- compositor' QEMU_TEST_EXPECT="$$(printf '%s\n' 'seat: activation survives input overflow' 'usertest: compositor PASS')" \
 	QEMU_TEST_KEY_STEPS="$$(printf '%s\n' 'compositor: tty1 clients|ctrl-alt-f2' 'compositor: tty2 frame|x' 'compositor: tty2 key|ctrl-alt-f1')" \
 	QEMU_TEST_SCREENDUMPS="$$(printf '%s\n' 'compositor: tty1 clients|$(abspath $(2))-clients.ppm|saeos-gpu-a' 'compositor: tty2 frame|$(abspath $(2))-tty2.ppm|saeos-gpu-a' 'compositor: tty1 resumed|$(abspath $(2))-resumed.ppm|saeos-gpu-a' 'compositor: tty1 console restored|$(abspath $(2))-text.ppm')" \
 	QEMU_TEST_POSTCHECK="./scripts/check-screen.py split $(2)-clients.ppm 1024x768 ff0000 00ff00 && \
