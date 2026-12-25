@@ -104,6 +104,27 @@ Files in [`initramfs/`](../initramfs/) appear at `/` after boot. The
 `/proc/cmdline`. See the [VFS source](../sources/kernel/src/fs/mod.rs) and the
 [command-line parser](../sources/kernel/src/cmdline.rs) for details.
 
+## Kernel log
+
+`dmesg` prints the kernel log: seconds since boot, the task (`T`) or, in an
+interrupt, the CPU (`C`) that logged the message, and the text.
+
+```text
+[    0.135623] [      T0] scheduler: starting init through voluntary bootstrap
+```
+
+- `dmesg -w` keeps waiting for new messages, and `dmesg -C` hides the current
+  ones from later calls.
+- Messages are also printed on the console if their level is below the console
+  level, 7 by default. `dmesg -n 4` shows only errors, as does booting with
+  `quiet`.
+- Root can add a message: `echo '<6>hello' > /dev/kmsg`.
+- Everyone may read the log. `sysctl -w kernel.dmesg_restrict=1` or booting
+  with `sysctl.kernel.dmesg_restrict=1` limits that to root.
+
+`/dev/kmsg`, `/proc/kmsg`, `syslog(2)` and `kernel.printk` work as in Linux.
+The log holds the last 128 KiB.
+
 ## IOMMU (Intel VT-d and AMD-Vi)
 
 SaeOS supports hardware DMA remapping through both **Intel VT-d** (ACPI `DMAR`)

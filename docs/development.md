@@ -63,10 +63,15 @@ make gdb BOOT=bios       # source-level: breaks at kernel_main_bios
 
 `make debug` / `make gdb` work the same way at the assembly level
 (the UEFI build's debug info is PDB, which GDB cannot read); `ksym [addr]`
-in that session resolves addresses to source. The shell's `dmesg` shows the
-kernel log, and `loglevel debug` enables debug diagnostics at runtime. Use
-`loglevel trace` in the kernel shell or `CMDLINE="loglevel=trace"` to include
-frequent events such as scheduler timer sleeps.
+in that session resolves addresses to source.
+
+Kernel code logs with `kerror!`, `kwarn!`, `kinfo!`, `kdebug!` and `ktrace!`,
+which work in any context, including interrupts and under the scheduler lock.
+`println!` is for talking to a person at the console and is not logged. Read
+the log with [`dmesg`](usage.md#kernel-log). Debug messages are only stored
+after `dmesg -n 8` or booting with `CMDLINE="loglevel=debug"`. Use `loglevel
+trace` in the kernel shell or `CMDLINE="loglevel=trace"` to include frequent
+events such as scheduler timer sleeps.
 
 ## Project layout
 
