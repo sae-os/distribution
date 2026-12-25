@@ -17,6 +17,7 @@ mod crypto;
 mod gpu_modeset;
 mod klog;
 mod modeset;
+mod proc_pid;
 mod process_memory;
 mod pty;
 mod smp_stress;
@@ -89,6 +90,8 @@ fn main(args: Args) -> i32 {
         Some(b"ssh-window") => return ssh::run(true),
         Some(b"ssh-relay") => return ssh::run(false),
         Some(b"terminal-io") => return terminal_io::run(),
+        Some(b"check-pid") => return proc_pid::check_pid(&args),
+        Some(b"wait-for-input") => return proc_pid::wait_for_input(),
         Some(b"check-exec-fds") => return terminal_io::check_exec_fds(&args),
         Some(b"shell") => shell(),
         Some(b"sound") => sound(),
@@ -158,6 +161,7 @@ fn main(args: Args) -> i32 {
     process_memory::run(&args);
     library();
     klog::run();
+    proc_pid::run().unwrap();
     say(b"usertest: PASS\n");
     0
 }

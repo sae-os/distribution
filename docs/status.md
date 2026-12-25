@@ -26,6 +26,8 @@ run inside QEMU. The current codebase includes:
   command line (`/proc/cmdline`)
 - A Linux-style kernel log with timestamps and callers: `dmesg`, `/dev/kmsg`,
   `/proc/kmsg`, `syslog(2)`, and `kernel.dmesg_restrict`
+- Linux-style process directories (`/proc/<pid>`), read by `ps` and by the
+  unmodified `ps` of procps-ng
 - Userspace in ring 3: boots to `/sbin/init` and an interactive `/bin/sh`
   with `ls`, `cat`, `echo`, `mkdir`, `rm`, `mv`, `stat`; Linux-numbered
   syscalls (`fork` with copy-on-write, `clone`, `futex`, `execve`, `wait4`,

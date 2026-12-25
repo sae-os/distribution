@@ -231,6 +231,11 @@ target = "/bin/dmesg"
 mode = 0o755
 
 [[file]]
+source = "target/x86_64-saeos/release/ps"
+target = "/bin/ps"
+mode = 0o755
+
+[[file]]
 source = "target/x86_64-saeos/release/sysctl"
 target = "/bin/sysctl"
 mode = 0o755

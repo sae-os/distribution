@@ -125,6 +125,36 @@ interrupt, the CPU (`C`) that logged the message, and the text.
 `/dev/kmsg`, `/proc/kmsg`, `syslog(2)` and `kernel.printk` work as in Linux.
 The log holds the last 128 KiB.
 
+## Processes
+
+`ps` lists the processes of your terminal, `ps -e` all of them, and `ps -f`
+adds the user, parent, start time and arguments. Names in brackets are tasks
+of the kernel.
+
+```text
+UID          PID    PPID  C STIME TTY          TIME CMD
+root           1       0  0 14:31 ?        00:00:00 /sbin/init
+sae            8       1  0 14:31 ttyS0    00:00:00 -sh
+```
+
+It reads the directories in `/proc`, which work as in Linux:
+
+- `/proc/<pid>` has `stat`, `statm`, `status`, `cmdline`, `comm` and
+  `task/<tid>`, which everyone may read. `maps`, `cwd`, `exe` and `fd` are for
+  the same user and root.
+- `/proc/self` is the process that looks, and `/proc/thread-self` its thread.
+- `/proc/stat`, `/proc/uptime` and `/proc/loadavg` are about the whole system.
+- Fields SaeOS has no value for are 0. Other files of Linux, such as
+  `environ` and `smaps`, do not exist. A pipe cannot be opened again through
+  `fd`.
+
+Threads and processes are numbered from one sequence that starts again at 300
+after `kernel.pid_max`, 32768 by default.
+
+An image built with `GNU_CORE_UTILS=y` has the `ps` of procps-ng instead,
+built from unmodified source, with options such as `ps aux` and `ps -eLf`.
+`make procps-test` runs it.
+
 ## IOMMU (Intel VT-d and AMD-Vi)
 
 SaeOS supports hardware DMA remapping through both **Intel VT-d** (ACPI `DMAR`)

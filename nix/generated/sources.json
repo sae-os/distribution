@@ -1,7 +1,7 @@
 {
   "inputs": {
-    "manifest.lock": "db93ff79996023edbaff7d9919d959311e56f79e3afbe4dbfd9885acf717e338",
-    "manifest.sexp": "85cc4686ad01978f9874c6d94b382be7ce7689fa58166c135febcb71452ac573"
+    "manifest.lock": "014512c7bdcd3c3a4e2e6b47bba2843d1812ad34504bd5bf5f3b8f5857d91cf4",
+    "manifest.sexp": "57bdd71dc76df0a11e28a903dccfea4f7478f667b51d5ae349cadcb59607cf8c"
   },
   "projects": [
     {
@@ -53,15 +53,15 @@
       }
     },
     {
-      "commit": "cddf3c76018933f3f7acbdb2f33a21b9af7c424a",
-      "hash": "sha256-PSMTMKXXBI9o3NHcqM69YnydXZW5CoPWAfhGf75+NVk=",
+      "commit": "bc7cdde30365365ba38c6de899676e2de6b45455",
+      "hash": "sha256-lsU+dXz7dS/4w8HH/CnbTkKt2wLMoXPLTmaB9ykCXHw=",
       "id": "c-api",
       "parent": null,
       "path": "sources/c-api",
       "remote": "https://github.com/sae-os/c-api.git",
       "selector": {
         "kind": "commit",
-        "value": "cddf3c76018933f3f7acbdb2f33a21b9af7c424a"
+        "value": "bc7cdde30365365ba38c6de899676e2de6b45455"
       }
     },
     {
@@ -89,63 +89,63 @@
       }
     },
     {
-      "commit": "ea84aad61ec2dc37dc4912ae377599f770c56fcf",
-      "hash": "sha256-l1LtlrmCGz56OrWU1QdUiqr+z71VzDzItzFuxohUVPI=",
+      "commit": "260cffebaa20d236293c645d0a35f56d85449792",
+      "hash": "sha256-vQXjJqqkghQbEPPa2bRocBIgDPMt/HVxsrPwkjHFA8o=",
       "id": "kernel",
       "parent": null,
       "path": "sources/kernel",
       "remote": "https://github.com/sae-os/kernel.git",
       "selector": {
         "kind": "commit",
-        "value": "ea84aad61ec2dc37dc4912ae377599f770c56fcf"
+        "value": "260cffebaa20d236293c645d0a35f56d85449792"
       }
     },
     {
-      "commit": "a92bafb7cf353f673bdf8c9d455441984bd15ebc",
-      "hash": "sha256-fmFVRTR3Un7T9duZbz8SF2u+z19Gj1+lynDj8VHtENA=",
+      "commit": "bfe005a6dc29db46bfb0809791b60aba000d6dae",
+      "hash": "sha256-7Hn3MMTwYjxwNXU3k1s1+LUpEE5DmzCzFplwm45LDX4=",
       "id": "runtime",
       "parent": null,
       "path": "sources/runtime",
       "remote": "https://github.com/sae-os/runtime.git",
       "selector": {
         "kind": "commit",
-        "value": "a92bafb7cf353f673bdf8c9d455441984bd15ebc"
+        "value": "bfe005a6dc29db46bfb0809791b60aba000d6dae"
       }
     },
     {
-      "commit": "2665b854846a47c24283821862d0d9411e5703e3",
-      "hash": "sha256-T4CjaOL3beZZCK3X4a00iOiujoNnxzQzUhXEgWXVRqw=",
+      "commit": "b75117b4461cb2c190cc9f65d46771c9fe71babe",
+      "hash": "sha256-j7Av92+Y261Mo4MS6rE6Fr2Hjrt4fwqlTdvnRFGrEp4=",
       "id": "c-sdk",
       "parent": null,
       "path": "sources/c-sdk",
       "remote": "https://github.com/sae-os/c-sdk.git",
       "selector": {
         "kind": "commit",
-        "value": "2665b854846a47c24283821862d0d9411e5703e3"
+        "value": "b75117b4461cb2c190cc9f65d46771c9fe71babe"
       }
     },
     {
-      "commit": "63996693c9848d2912fa49d9568d775733f8862b",
-      "hash": "sha256-eSsHDTTV+Yf4S0IIuZNUfQHBXYBC/sVWgrKgSSfwE6Q=",
+      "commit": "40ac3f0a68d01ae4f36cefab4de07ab03942fee6",
+      "hash": "sha256-1mlxu0bj+hDqzxvA+65cmCBLYDs6cLhXo7N46W+qpKw=",
       "id": "ports",
       "parent": null,
       "path": "sources/ports",
       "remote": "https://github.com/sae-os/ports.git",
       "selector": {
         "kind": "commit",
-        "value": "63996693c9848d2912fa49d9568d775733f8862b"
+        "value": "40ac3f0a68d01ae4f36cefab4de07ab03942fee6"
       }
     },
     {
-      "commit": "cd1099bb2b1660552e80b52615bd0b2b98c7707a",
-      "hash": "sha256-jxZggUcGdyBRSu1rWg9y9jWGJ78wntgKXC8Ja3a7wQw=",
+      "commit": "cac52d845b667acb5be0dc17e09b6b8456b7d0b3",
+      "hash": "sha256-LmfcQuP5cV2nibwPPTyljSxoaC+MMY/bXIc7zn8GMmY=",
       "id": "userland",
       "parent": null,
       "path": "sources/userland",
       "remote": "https://github.com/sae-os/userland.git",
       "selector": {
         "kind": "commit",
-        "value": "cd1099bb2b1660552e80b52615bd0b2b98c7707a"
+        "value": "cac52d845b667acb5be0dc17e09b6b8456b7d0b3"
       }
     }
   ],
