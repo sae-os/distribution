@@ -109,6 +109,69 @@ Some useful areas include:
 Please keep changes focused and run `make check`, `make fmt-check`, and
 `make clippy` before submitting a patch when possible.
 
+### Sending patches by email
+
+Patches for every SaeOS repository go to one mailing list,
+[saeos-devel@googlegroups.com](https://groups.google.com/g/saeos-devel). You
+do not need a GitHub account or a fork, and you do not have to join the list.
+Pull requests are welcome too.
+
+Work in the repository you change: `sources/kernel` for the kernel, the top
+directory for the distribution. Make one commit for each logical change,
+[sign it off](#signing-off) and make sure that it builds. Then name the
+repository in the subject, check the commits for common mistakes and send them:
+
+```sh
+cd sources/kernel
+git config sendemail.to saeos-devel@googlegroups.com
+git config format.subjectPrefix "PATCH kernel"
+git config format.from true
+git config format.forceInBodyFrom true
+../../scripts/checkpatch.pl -g origin/main..
+git send-email origin/main                            # one commit
+git send-email --cover-letter --annotate origin/main  # a series
+```
+
+[git-send-email.io](https://git-send-email.io) explains how to set up
+`git send-email` with your mail provider.
+
+- The list may replace your address in the header. The two `format` settings for
+  `From` repeat it in the message, so that the commit keeps the right author.
+- Send plain text, with the patch in the message and not as an attachment.
+- [MAINTAINERS](../MAINTAINERS) lists who looks after each file.
+  `scripts/get_maintainer.pl PATCH` finds them for a patch. Send them a copy
+  with `--cc`. Run it with `--self-test` after you move files or edit the list.
+- Reply to all when you answer a review, and quote below the text you reply to.
+- Send a new version as a whole series, with `-v2`, and say in the cover letter
+  what changed.
+- A first message may wait for approval before it appears on the list.
+
+### Signing off
+
+Every patch and every commit of a pull request must end with a line like this,
+with your own name and address:
+
+```text
+Signed-off-by: Your Name <you@example.com>
+```
+
+It states that you wrote the change or have the right to submit it under the
+license of the project, as the
+[Developer Certificate of Origin](https://developercertificate.org) says in
+full. `git commit -s` adds the line. For a series that has none yet, use
+`git rebase --signoff origin/main`. `checkpatch.pl` reports patches that their
+author has not signed off.
+
+### Changes to several repositories
+
+A change to several repositories needs one series for each of them. Say in
+each cover letter which other series belong to it and in which order they
+apply. Leave out changes to the commits in `manifest.sexp` and `manifest.lock`:
+the maintainer updates them once the patches are merged.
+
+To apply patches from the list, save the messages in one mbox file and run
+`git am FILE`.
+
 ## License metadata and authors
 
 New first-party files in the paths listed in [REUSE.toml](../REUSE.toml)
@@ -117,5 +180,5 @@ notices when importing code or assets and record their metadata explicitly.
 Run `reuse lint --lines` to check coverage locally.
 
 Run `make authors` after a new author appears in Git history and include any
-change to [AUTHORS](../AUTHORS) in the pull request. The list uses non-merge
+change to [AUTHORS](../AUTHORS) in your patches. The list uses non-merge
 commit authors alongside preserved historical credits. CI checks both REUSE metadata and AUTHORS.
