@@ -340,6 +340,12 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/kernel/src/time/calendar.rs
 
+CHECKPATCH
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/checkpatch.pl
+
 CI WORKFLOWS
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
