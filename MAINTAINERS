@@ -723,6 +723,12 @@ F:	initramfs/etc/saeos/ttys
 F:	sources/userland/getty/
 F:	sources/userland/login/
 
+GET_MAINTAINER SCRIPT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/get_maintainer.pl
+
 GNU COREUTILS PORT
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
