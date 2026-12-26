@@ -1,3 +1,1591 @@
-SaeOS maintainer
+SaeOS maintainers
+=================
 
-Sreehari Anil
+Who looks after which part of SaeOS, and where to send changes to it. This one
+file covers all the repositories. Paths start at the top of an assembled
+workspace: what is under sources/NAME/ belongs to the repository
+https://github.com/sae-os/NAME.
+
+docs/development.md explains how to send patches.
+
+How to read an entry
+--------------------
+
+Each entry starts with the name of the part, followed by these fields:
+
+	M:	The person responsible, with their address.
+	L:	The list that gets the patches and the discussion.
+	S:	How well the part is cared for:
+		Maintained	patches get a review
+		Odd Fixes	patches are welcome, but a review can take long
+		Orphan		nobody is responsible, volunteers are welcome
+		Obsolete	kept only until its replacement is finished
+	T:	Where its repository is.
+	F:	A file, or a directory with everything in it if the path ends
+		in a slash. A * stands for any part of a file name.
+
+A file belongs to the entry with the longest path that fits it, and to THE
+REST if there is none. New entries go in alphabetical order, before THE REST.
+
+ABI DEFINITIONS (GENERAL)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/abi.git
+F:	sources/abi/
+
+AC97 AUDIO DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/ac97.rs
+
+ACCOUNT DATABASE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/account-data.git
+F:	initramfs/etc/group
+F:	initramfs/etc/passwd
+F:	initramfs/etc/shells
+F:	scripts/account-test.py
+F:	sources/account-data/
+F:	sources/runtime/libsaeos/src/accounts.rs
+
+ACPI
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/acpi.rs
+
+APIC AND IOAPIC
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/apic/
+F:	sources/kernel/src/arch/x86_64/interrupt_controller.rs
+
+APIC TIMER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/time/apic_timer.rs
+
+ARGON2 AND BLAKE2B PASSWORD HASHING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/password.rs
+F:	sources/runtime/libsaeos/src/password/
+
+BADAPPLE VIDEO PLAYER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/bav.py
+F:	scripts/make-badapple.py
+F:	sources/userland/coreutils/src/bav.rs
+F:	sources/userland/coreutils/src/bin/badapple.rs
+F:	sources/userland/host-tests/bav_tests.rs
+F:	sources/userland/host-tests/fixtures/bav/
+
+BASH PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/ports/bash/
+
+BLOCK AND PAGE CACHES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/cache_tests.rs
+F:	sources/kernel/src/fs/cache/
+
+BLOCK CACHE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/cache/block_cache.rs
+
+BLOCK LAYER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/tests/storage.mk
+F:	sources/kernel/host-tests/block_tests.rs
+F:	sources/kernel/src/fs/block.rs
+F:	userspace/usertest/src/storage.rs
+
+BOCHS DISPLAY DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/bochs_vbe.rs
+
+BOOT (BIOS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/boot.asm
+F:	sources/kernel/src/mm/multiboot.rs
+
+BOOT (GENERIC)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/boot/
+F:	sources/kernel/src/main.rs
+
+BOOT (UEFI)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/uefi/
+
+C HEADER GENERATOR (MKHEADERS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/c-sdk/mkheaders/
+
+C INTERFACE DEFINITIONS (C-API)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/c-api.git
+F:	sources/c-api/
+
+C LIBRARY - CORE (LIBSAEOS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/Cargo.toml
+F:	sources/runtime/libsaeos/src/
+
+C LIBRARY - DISPLAY AND FRAMEBUFFER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/display.rs
+F:	sources/runtime/libsaeos/src/fb.rs
+
+C LIBRARY - EVENTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_event.rs
+
+C LIBRARY - FILES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_fs.rs
+F:	sources/runtime/libsaeos/src/descriptor.rs
+F:	sources/runtime/libsaeos/src/fs.rs
+F:	sources/runtime/libsaeos/src/io.rs
+F:	sources/runtime/libsaeos/src/lines.rs
+
+C LIBRARY - FSTAB AND MOUNT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/fstab
+F:	sources/runtime/libsaeos/src/fstab.rs
+F:	sources/userland/coreutils/src/bin/mount.rs
+F:	sources/userland/coreutils/src/bin/umount.rs
+
+C LIBRARY - HOST TESTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/host-tests/
+
+C LIBRARY - MATH
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_math.rs
+
+C LIBRARY - MEMORY ALLOCATOR
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/allocator.rs
+F:	sources/runtime/libsaeos/src/heap.rs
+
+C LIBRARY - NETWORKING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_net.rs
+F:	sources/runtime/libsaeos/src/net/
+
+C LIBRARY - PROCESSES AND SIGNALS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_jump.rs
+F:	sources/runtime/libsaeos/src/c_process.rs
+F:	sources/runtime/libsaeos/src/process.rs
+F:	sources/runtime/libsaeos/src/session.rs
+F:	sources/runtime/libsaeos/src/signal.rs
+
+C LIBRARY - SEARCH AND HASH TABLES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_search.rs
+
+C LIBRARY - STARTUP
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/env.rs
+F:	sources/runtime/libsaeos/src/start.rs
+F:	sources/runtime/libsaeos/src/startinfo.rs
+
+C LIBRARY - STDIO
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_printf.rs
+F:	sources/runtime/libsaeos/src/c_stdio.rs
+
+C LIBRARY - THREAD-LOCAL STORAGE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/tls.rs
+F:	sources/runtime/libsaeos/src/tls_layout.rs
+
+C LIBRARY - THREADS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_pthread.rs
+F:	sources/runtime/libsaeos/src/sync.rs
+F:	sources/runtime/libsaeos/src/thread.rs
+
+C LIBRARY - TIME
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/time.rs
+F:	sources/runtime/libsaeos/src/vdso.rs
+
+C LIBRARY - WIDE CHARACTERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/libsaeos/src/c_wide.rs
+
+C RUNTIME (GENERAL)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/runtime.git
+F:	sources/runtime/
+
+C SDK
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/c-sdk.git
+F:	sources/c-sdk/
+
+C SDK - ABI VERSIONS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/libc-abi.py
+F:	scripts/version-fixtures.py
+F:	sources/c-sdk/SAEOS_1.*
+F:	sources/c-sdk/version-check.h
+F:	sources/c-sdk/version-client.c
+F:	sources/c-sdk/versions.c
+F:	sources/c-sdk/versions.map
+
+C SDK - COMPILER WRAPPER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/c-sdk/saeos-cc
+F:	sources/userland/coreutils/src/bin/cc.rs
+
+C SDK - LUA
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/native-lua-test.py
+F:	sources/c-sdk/bootstrap-lua.sh
+F:	sources/c-sdk/dynamic-lua.h
+F:	sources/c-sdk/lua-audit.c
+F:	sources/c-sdk/lua-inspect.c
+F:	sources/c-sdk/lua-namespace.c
+F:	sources/c-sdk/lua.sh
+F:	sources/c-sdk/namespace-demo.lua
+
+C SDK - STARTUP FILES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/c-sdk/Scrt1.S
+F:	sources/c-sdk/crt-dso.S
+F:	sources/c-sdk/crt1.S
+
+CALENDAR TIME
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/time/calendar.rs
+
+CI WORKFLOWS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	.github/
+
+CONFIGURATION TOOL (RATCONF)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/ratconf.git
+F:	sources/ratconf/
+
+CONSOLE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/console.rs
+F:	sources/kernel/src/drivers/font.rs
+F:	sources/kernel/src/drivers/text_mouse.rs
+F:	sources/kernel/src/drivers/vga.rs
+
+CONTEXT SWITCH
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/context/
+
+CORE UTILITIES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/
+
+CORE UTILITIES - AUDIO
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/check-wav.py
+F:	scripts/make-test-clip.py
+F:	scripts/make-test-tone.py
+F:	sources/userland/coreutils/src/bin/play.rs
+F:	sources/userland/coreutils/src/wav.rs
+F:	tools/host-tests/src/wav_tests.rs
+
+CORE UTILITIES - CURL
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/curl.rs
+F:	sources/userland/coreutils/src/http.rs
+F:	sources/userland/host-tests/http_tests.rs
+
+CORE UTILITIES - DISPLAY
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/fbinfo.rs
+F:	sources/userland/coreutils/src/bin/fbtest.rs
+F:	sources/userland/coreutils/src/bin/modetest.rs
+
+CORE UTILITIES - LSPCI
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/lspci.rs
+
+CORE UTILITIES - NETWORK
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/ip.rs
+F:	sources/userland/coreutils/src/bin/ping.rs
+
+CORE UTILITIES - PS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/ps.rs
+
+CORE UTILITIES - SU AND CHSH
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/chsh.rs
+F:	sources/userland/coreutils/src/bin/su.rs
+
+CORE UTILITIES - TAR
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/coreutils/src/bin/tar.rs
+
+CREDENTIALS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/credentials.rs
+
+CRYPTO LIBRARY
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/crypto.git
+F:	docs/crypto.md
+F:	scripts/crypto-extra-vectors.py
+F:	scripts/crypto-vectors.py
+F:	sources/crypto/
+F:	tools/host-tests/src/crypto_tests.rs
+
+CRYPTO LIBRARY - AEAD (AES-GCM, CHACHA20-POLY1305)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/crypto/src/aead.rs
+F:	sources/crypto/src/aead/
+F:	sources/crypto/src/chacha20.rs
+F:	sources/crypto/src/poly1305.rs
+F:	sources/crypto/tests/aead.rs
+
+CRYPTO LIBRARY - CURVE25519
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/crypto/src/curve25519.rs
+F:	sources/crypto/tests/vectors/curves.tsv
+F:	sources/crypto/tests/vectors/ed25519_test.json
+F:	sources/crypto/tests/vectors/x25519_test.json
+
+CRYPTO LIBRARY - HASHES, HMAC AND HKDF
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/crypto/src/hkdf.rs
+F:	sources/crypto/src/hmac.rs
+F:	sources/crypto/src/sha256.rs
+F:	sources/crypto/src/sha512.rs
+
+CRYPTO LIBRARY - TEST VECTORS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/crypto/tests/vectors/
+
+CRYPTO LIBRARY - USERSPACE ADAPTERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/libcrypto/
+F:	sources/userland/libopenssl/
+
+DEBUGGING WITH GDB
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/debug.mk
+F:	scripts/gdbinit
+F:	scripts/gdbinit-uefi
+F:	scripts/ldso-gdb.py
+F:	scripts/symbolize.sh
+
+DENTRY CACHE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/dcache.rs
+
+DESKTOP (SWAY AND FOOT)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	docs/images/
+F:	docs/sway.md
+F:	make/desktop.mk
+F:	make/tests/desktop.mk
+F:	scripts/desktop-image.py
+F:	scripts/desktop-test.py
+F:	sources/ports/desktop/
+
+DEVICE FILES (DEVFS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/devfs.rs
+
+DISPLAY ABI
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	docs/display-api.md
+F:	sources/abi/graphics/
+
+DMA BUFFERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/dma_tests.rs
+F:	sources/kernel/src/mm/dma.rs
+
+DOCUMENTATION
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	README.md
+F:	docs/
+
+DYNAMIC LINKER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/dynamic.mk
+F:	scripts/check-dynamic.py
+F:	scripts/check-plt.py
+F:	scripts/ldso-history.sh
+F:	sources/runtime/ldso/
+F:	sources/runtime/libsaeos/src/dynamic.rs
+
+DYNAMIC LINKER - AUDITING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/c-sdk/audit-bench.c
+F:	sources/c-sdk/audit-client.c
+F:	sources/c-sdk/audit-helper.c
+F:	sources/c-sdk/auditor.c
+F:	sources/runtime/ldso/src/audit.rs
+
+DYNAMIC LINKER - BENCHMARKS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	docs/ldso-v1.*
+F:	scripts/ldso-perf.py
+F:	sources/c-sdk/ldso-bench.h
+F:	sources/c-sdk/namespace-bench.c
+
+DYNAMIC LINKER - LAZY BINDING (PLT)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/c-sdk/lazy-abi.c
+F:	sources/c-sdk/lazy-abi.h
+F:	sources/c-sdk/lazy-check.h
+F:	sources/c-sdk/lazy-client.c
+F:	sources/c-sdk/lazy-test.c
+F:	sources/runtime/ldso/src/plt.rs
+
+DYNAMIC LINKER - NAMESPACES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/c-sdk/namespace-plugin.c
+F:	sources/c-sdk/namespace-test.c
+F:	sources/runtime/ldso/src/namespace.rs
+
+DYNAMIC LINKER - SYMBOL VERSIONS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/ldso/src/object/versions.rs
+
+DYNAMIC LINKER - TLS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/runtime/ldso/src/tls.rs
+
+E1000 NETWORK DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/e1000.rs
+
+ELF LIBRARY
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/elf.git
+F:	sources/elf/
+
+ELF LOADER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/exec/elf.rs
+
+EPOLL, EVENTFD, SIGNALFD AND TIMERFD
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/event_fds.rs
+F:	sources/kernel/src/fs/readiness.rs
+
+EXEC
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/exec_tests.rs
+F:	sources/kernel/src/exec/
+
+EXT2 FILE SYSTEM
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/ext2_tests.rs
+F:	sources/kernel/src/fs/ext2/
+
+EXT2 FILE SYSTEM - ALLOCATOR
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/ext2/alloc.rs
+
+EXT2 FILE SYSTEM - ON-DISK FORMAT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/ext2/format.rs
+
+FILE SYSTEMS (VFS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/fs_model.rs
+F:	sources/kernel/host-tests/fs_tests.rs
+F:	sources/kernel/src/fs/
+
+FORMAL VERIFICATION
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	docs/verification/
+F:	nix/verification/
+F:	scripts/run-verification.sh
+F:	sources/kernel/verification/
+
+FPU STATE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/fpu.rs
+
+FRAMEBUFFER - NATIVE MODESETTING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/fb/gpu.rs
+F:	sources/kernel/src/drivers/fb/native.rs
+F:	userspace/usertest/src/gpu_modeset.rs
+F:	userspace/usertest/src/modeset.rs
+
+FRAMEBUFFER - UEFI GOP
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/fb/gop.rs
+F:	sources/kernel/src/drivers/fb/gop_pixels.rs
+
+FRAMEBUFFER LAYER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/fb.rs
+F:	sources/kernel/src/drivers/fb/
+F:	sources/kernel/src/drivers/framebuffer.rs
+
+FUTEX
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/scheduler/futex.rs
+F:	tools/host-tests/src/futex_tests.rs
+
+GETTY AND LOGIN
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/saeos/console-mode
+F:	initramfs/etc/saeos/console-user
+F:	initramfs/etc/saeos/ttys
+F:	sources/userland/getty/
+F:	sources/userland/login/
+
+GNU COREUTILS PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/gnu-coreutils-image.py
+F:	sources/ports/coreutils/
+
+GNU UTILITIES PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/ports/gnu-utils/
+
+HASH MAPS AND HASHERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/collections/hasher/
+F:	sources/kernel/src/collections/map/
+
+HD AUDIO DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/hda_tests.rs
+F:	sources/kernel/src/drivers/hda/
+
+HD AUDIO DRIVER - CODECS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/fixtures/hda/
+F:	sources/kernel/src/drivers/hda/codec.rs
+
+HELLO
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/hello
+F:	sources/userland/hello/
+
+INIT PROGRAM
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/userland/init/
+
+INITRAMFS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/initramfs.rs
+
+INITRAMFS BUILDER (MKINITRAMFS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/mkinitramfs.git
+F:	sources/mkinitramfs/
+
+INITRAMFS CONTENTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs.toml
+F:	initramfs/
+F:	make/initramfs.mk
+
+INTERRUPTS AND EXCEPTIONS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/gdt.rs
+F:	sources/kernel/src/arch/x86_64/idt.rs
+F:	sources/kernel/src/arch/x86_64/irq.rs
+F:	sources/kernel/src/arch/x86_64/vectors.rs
+
+IOMMU (AMD-VI)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/iommu/amdvi.rs
+F:	sources/kernel/src/arch/x86_64/iommu/amdvi_tables.rs
+F:	sources/kernel/src/arch/x86_64/iommu/ivrs.rs
+
+IOMMU (CORE)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/iommu_tests.rs
+F:	sources/kernel/src/arch/x86_64/iommu/
+
+IOMMU (INTEL VT-D)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/iommu/dmar.rs
+F:	sources/kernel/src/arch/x86_64/iommu/vtd.rs
+F:	sources/kernel/src/arch/x86_64/iommu/vtd_tables.rs
+
+IOMMU (IOVA ALLOCATOR)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/iommu/iova.rs
+
+IOMMU (PCI GROUPS)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/iommu/group.rs
+
+ISO IMAGES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/iso-test-initramfs.toml
+F:	scripts/make-iso.sh
+F:	scripts/runner-iso.sh
+
+KERNEL (GENERAL)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/kernel.git
+F:	sources/kernel/
+
+KERNEL BUILD
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/Cargo.lock
+F:	sources/kernel/Cargo.toml
+F:	sources/kernel/Makefile
+F:	sources/kernel/SBuild.toml
+F:	sources/kernel/build.rs
+
+KERNEL COLLECTIONS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/collections/
+
+KERNEL COMMAND LINE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/cmdline_tests.rs
+F:	sources/kernel/src/cmdline.rs
+
+KERNEL CRYPTO API
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/tests/crypto.mk
+F:	scripts/crypto-init-test.py
+F:	scripts/crypto-linux-abi.py
+F:	scripts/crypto-linux-init.c
+F:	scripts/crypto-linux-vm.py
+F:	sources/kernel/host-tests/aead_tests.rs
+F:	sources/kernel/src/crypto/
+F:	sources/kernel/src/syscall/crypto.rs
+F:	userspace/usertest/src/crypto.rs
+
+KERNEL FAULT TESTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fault_tests.rs
+
+KERNEL HOST TESTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/
+
+KERNEL INIT (PID 1)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/init.rs
+
+KERNEL LOG
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/kmsg.rs
+F:	sources/kernel/src/klog.rs
+F:	sources/kernel/src/klog_ring.rs
+F:	sources/runtime/libsaeos/src/klog.rs
+F:	sources/runtime/libsaeos/src/klog_parse.rs
+F:	sources/userland/coreutils/src/bin/dmesg.rs
+F:	userspace/usertest/src/klog.rs
+
+KERNEL PERFORMANCE COUNTERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/perf.rs
+
+KERNEL SELF-TESTS (IN QEMU)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/qemu.rs
+F:	sources/kernel/src/boot_test/
+
+KERNEL SHELL
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/shell/
+
+KEYBOARD
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/keymap_tests.rs
+F:	sources/kernel/src/drivers/keyboard.rs
+F:	sources/kernel/src/drivers/keymap.rs
+
+LLVM PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/ports/llvm/
+
+LOAD AVERAGE AND CPU TIME ACCOUNTING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/task/cpu_time.rs
+F:	sources/kernel/src/task/load.rs
+
+LOCKING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/lock_model.rs
+F:	sources/kernel/src/fs/lock.rs
+F:	sources/kernel/src/sync/
+
+LOCKING - SLEEPING LOCKS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/sync/sleep_lock.rs
+
+LOCKING - SPINLOCKS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/sync/spinlock.rs
+
+MEMORY MANAGEMENT - CORE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/tests/memory.mk
+F:	sources/kernel/src/mm/
+F:	userspace/usertest/src/process_memory.rs
+
+MEMORY MANAGEMENT - HEAP
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/heap_model.rs
+F:	sources/kernel/src/mm/heap.rs
+
+MEMORY MANAGEMENT - KERNEL MAPPINGS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/mm/kvm.rs
+F:	sources/kernel/src/mm/layout.rs
+F:	sources/kernel/src/mm/vmap.rs
+
+MEMORY MANAGEMENT - PAGE ALLOCATOR
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/buddy_tests.rs
+F:	sources/kernel/host-tests/holds_tests.rs
+F:	sources/kernel/kani-buddy/
+F:	sources/kernel/src/mm/allocator_model.rs
+F:	sources/kernel/src/mm/buddy.rs
+F:	sources/kernel/src/mm/frame.rs
+F:	sources/kernel/src/mm/holds.rs
+F:	sources/kernel/src/mm/refcount.rs
+
+MEMORY MANAGEMENT - PAGE TABLES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/kani-mapping/
+F:	sources/kernel/src/mm/mapping_model.rs
+F:	sources/kernel/src/mm/mapping_step.rs
+F:	sources/kernel/src/mm/page_update.rs
+F:	sources/kernel/src/mm/paging.rs
+
+MEMORY MANAGEMENT - TLB
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/tlb.rs
+
+MEMORY MANAGEMENT - USER ACCESS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/fake_user.rs
+F:	sources/kernel/host-tests/uaccess_tests.rs
+F:	sources/kernel/src/mm/uaccess.rs
+
+MEMORY MAPPING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/vma_tests.rs
+F:	sources/kernel/src/mm/address_space.rs
+F:	sources/kernel/src/mm/image.rs
+F:	sources/kernel/src/mm/user_memory.rs
+F:	sources/kernel/src/mm/vma.rs
+F:	sources/kernel/src/syscall/memory.rs
+
+MESS WORKSPACE MANIFEST
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	manifest.lock
+F:	manifest.sexp
+
+MOUSE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/mouse_tests.rs
+F:	sources/kernel/src/drivers/mouse.rs
+F:	sources/kernel/src/drivers/mouse_packet.rs
+
+NETBOOT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/netboot.mk
+F:	scripts/make-netboot-loader.sh
+F:	scripts/make-netboot.sh
+F:	scripts/serve-netboot.sh
+F:	scripts/test-netboot.sh
+
+NETWORKING - CORE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/tests/network.mk
+F:	scripts/net-peer.py
+F:	sources/kernel/src/net/
+F:	sources/kernel/src/syscall/net.rs
+F:	tools/host-tests/src/net_tests.rs
+
+NETWORKING - DHCP
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/net/dhcp.rs
+
+NETWORKING - TCP
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/tcp-test.py
+F:	sources/kernel/src/net/tcp.rs
+F:	sources/kernel/src/net/tcp_tests.rs
+F:	sources/kernel/src/net/tcp_wire.rs
+F:	userspace/usertest/src/tcp_pty.rs
+
+NIX PACKAGING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	.envrc
+F:	flake.lock
+F:	flake.nix
+F:	nix/
+F:	scripts/nix-sources.py
+
+OPENDOAS PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	configs/doas.conf
+F:	sources/ports/opendoas/
+
+OPENSSL PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	docs/openssl.md
+F:	scripts/openssl-build-test.py
+F:	scripts/openssl-image.py
+F:	scripts/openssl-test.py
+F:	sources/ports/openssl/
+
+PAGE CACHE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/cache/page_cache.rs
+
+PANIC AND BACKTRACES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/backtrace.rs
+F:	sources/kernel/src/fatal.rs
+
+PCI
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/pci_tests.rs
+F:	sources/kernel/src/drivers/pci/
+
+PCI - ADDRESS TRANSLATION SERVICES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/pci/ats.rs
+
+PCI - EXPRESS CONFIGURATION (MCFG)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/pci/mcfg.rs
+
+PCI - MSI AND MSI-X
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/msi_tests.rs
+F:	sources/kernel/src/drivers/pci/msi.rs
+F:	sources/kernel/src/drivers/pci/msix.rs
+
+PER-CPU DATA
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/percpu.rs
+
+PIC (8259)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/pic.rs
+
+PID ALLOCATOR
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/pid.rs
+
+PIPES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/pipe.rs
+
+PORTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/ports.git
+F:	docs/native-builds.md
+F:	make/ports.mk
+F:	sources/ports/
+
+PROC FILE SYSTEM
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/proc_system.rs
+F:	sources/kernel/src/fs/procfs.rs
+
+PROCESS DIRECTORIES (/PROC/PID)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/proc_pid/
+F:	userspace/usertest/src/proc_pid.rs
+
+PROCESSES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/process-bench.py
+F:	scripts/test_process_bench.py
+F:	sources/c-sdk/process-bench.c
+F:	sources/c-sdk/process-bench.toml
+F:	sources/kernel/src/process.rs
+F:	sources/kernel/src/process/
+
+PROCPS PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/ports/procps/
+
+PROJECT WORKFLOW AND LICENSING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	AUTHORS
+F:	LICENSE
+F:	LICENSES/
+F:	MAINTAINERS
+F:	REUSE.toml
+F:	docs/development.md
+
+PSEUDOTERMINALS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/pty.rs
+F:	sources/kernel/src/fs/pty/
+F:	userspace/usertest/src/pty.rs
+
+QEMU RUNNERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/qemu.mk
+F:	make/run.mk
+F:	scripts/find-ovmf.sh
+F:	scripts/launch.py
+F:	scripts/qemu-child.sh
+F:	scripts/qemu-input.py
+F:	scripts/runner-bios-x86_64.sh
+F:	scripts/runner-uefi-x86_64.sh
+F:	scripts/test-launch.py
+
+RAMFS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/ramfs.rs
+
+RANDOM NUMBER GENERATOR
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/random/
+
+SCHEDULER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/scheduler/
+F:	sources/kernel/src/task/
+
+SCHEDULER - EEVDF CORE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/task/entity.rs
+F:	sources/kernel/src/task/scheduler.rs
+F:	sources/kernel/src/task/tests.rs
+
+SCHEDULER - WAIT QUEUES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/scheduler/wait.rs
+F:	sources/kernel/src/task/wait_queue.rs
+
+SCRIPTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	scripts/
+
+SEATS AND VIRTUAL TERMINAL SWITCHING
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/seat.rs
+F:	sources/userland/coreutils/src/bin/chvt.rs
+
+SERIAL
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/serial.rs
+
+SHELL
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/inputrc
+F:	initramfs/etc/profile
+F:	sources/userland/host-tests/line_edit_tests.rs
+F:	sources/userland/host-tests/sh_tests.rs
+F:	sources/userland/sh/
+F:	userspace/tests/
+
+SIGNALS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/process/signals.rs
+F:	sources/kernel/src/syscall/signal.rs
+
+SMP
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/x86_64/ap_trampoline.asm
+F:	sources/kernel/src/arch/x86_64/smp.rs
+F:	userspace/usertest/src/smp_stress.rs
+
+SOUND - CORE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/sound_tests.rs
+F:	sources/kernel/src/sound/
+F:	sources/runtime/libsaeos/src/sound.rs
+
+SOUND - RESAMPLER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/resample_tests.rs
+F:	sources/kernel/src/sound/resample.rs
+
+SOUND - RING BUFFER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/kani-ring/
+F:	sources/kernel/src/sound/ring.rs
+
+SSH SERVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/saeos/sshd/
+F:	scripts/run-qemu-ssh.sh
+F:	scripts/ssh-test.py
+F:	scripts/ssh_image.py
+F:	scripts/test_ssh_probe.py
+F:	sources/userland/host-tests/ssh_exchange_tests.rs
+F:	sources/userland/sshd/
+F:	userspace/usertest/src/ssh.rs
+
+STORAGE IMAGES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/disk.mk
+F:	scripts/disk.py
+F:	scripts/storage-bench.py
+
+SYSCTL
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/sysctl.conf
+F:	sources/kernel/src/sysctl.rs
+F:	sources/runtime/libsaeos/src/sysctl.rs
+F:	sources/runtime/libsaeos/src/sysctl_parse.rs
+F:	sources/userland/coreutils/src/bin/sysctl.rs
+
+SYSFS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/sysfs.rs
+
+SYSTEM CALLS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/syscall_tests.rs
+F:	sources/kernel/src/arch/x86_64/syscall.rs
+F:	sources/kernel/src/syscall/
+
+TERMINAL EMULATOR (VT)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	initramfs/etc/termcap
+F:	scripts/check-screen.py
+F:	sources/kernel/host-tests/vt_tests.rs
+F:	sources/kernel/src/drivers/vt.rs
+
+TESTS - DISTRIBUTION HOST TESTS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	tools/host-tests/
+
+TESTS - QEMU DRIVERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/tests/
+F:	scripts/run-mm-stress.sh
+F:	scripts/run-qemu-test.sh
+F:	scripts/test-images.sh
+
+TESTS - USERSPACE (USERTEST)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	userspace/usertest/
+
+TIME AND TIMERS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/time_tests.rs
+F:	sources/kernel/src/syscall/time.rs
+F:	sources/kernel/src/time/
+
+TOP-LEVEL BUILD SYSTEM
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	.cargo/
+F:	Cargo.lock
+F:	Cargo.toml
+F:	Makefile
+F:	SBuild.toml
+F:	check.sh
+F:	configs/
+F:	make/
+F:	runtime.toml
+F:	rust-toolchain.toml
+F:	rustfmt.toml
+F:	std-library.Cargo.lock
+
+TSC CLOCK
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/time/tsc.rs
+
+TTY LAYER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/tty_tests.rs
+F:	sources/kernel/src/drivers/tty.rs
+F:	sources/kernel/src/fs/physical_tty.rs
+F:	sources/kernel/src/fs/terminal.rs
+F:	sources/runtime/libsaeos/src/tty.rs
+F:	userspace/usertest/src/terminal_io.rs
+
+UNIX SOCKETS
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/fs/local.rs
+F:	sources/kernel/src/syscall/local.rs
+F:	sources/runtime/libsaeos/src/local.rs
+
+USB HID (KEYBOARDS AND MICE)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/host-tests/usb_keyboard_tests.rs
+F:	sources/kernel/src/drivers/xhci/protocol.rs
+
+USB XHCI DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/xhci/
+
+USERLAND
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/userland.git
+F:	sources/userland/
+
+USERSPACE TARGET DEFINITION
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	make/userspace.mk
+F:	scripts/check-user-elf.sh
+F:	userspace/user.ld
+F:	userspace/x86_64-saeos-pic.json
+F:	userspace/x86_64-saeos.json
+
+VDSO
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/abi/vdso-abi/
+F:	sources/c-sdk/vdso-test.c
+F:	sources/kernel/src/vdso.rs
+F:	sources/kernel/vdso/
+
+VFIO
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/abi/vfio_abi.rs
+F:	sources/kernel/host-tests/vfio_tests.rs
+F:	sources/kernel/src/arch/x86_64/iommu/vfio_map.rs
+F:	sources/kernel/src/drivers/vfio.rs
+F:	sources/runtime/libsaeos/src/vfio.rs
+F:	userspace/usertest/src/vfio.rs
+
+VIRTIO BLOCK DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/virtio_blk.rs
+
+VIRTIO CORE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/virtio_pci.rs
+
+VIRTIO ENTROPY DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/virtio_rng.rs
+
+VIRTIO GPU DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/virtio_gpu.rs
+F:	sources/kernel/src/drivers/virtio_gpu/
+
+VIRTIO GPU DRIVER - VIRGL
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/virtio_gpu/virgl.rs
+
+WAYLAND PORT
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/ports/wayland/
+F:	userspace/usertest/src/compositor.rs
+
+X86-64 ARCHITECTURE
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/arch/
+
+THE REST
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+T:	git https://github.com/sae-os/distribution.git
+F:	./
