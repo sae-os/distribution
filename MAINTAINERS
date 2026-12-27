@@ -65,6 +65,7 @@ S:	Maintained
 F:	sources/kernel/src/drivers/gpu/amdgpu/
 F:	configs/polaris10.json
 F:	docs/polaris.md
+F:	scripts/polaris-check.py
 F:	scripts/polaris-firmware.py
 F:	scripts/polaris-render.py
 F:	scripts/test_polaris.py
@@ -1052,6 +1053,7 @@ F:	sources/kernel/src/mm/mapping_model.rs
 F:	sources/kernel/src/mm/mapping_step.rs
 F:	sources/kernel/src/mm/page_update.rs
 F:	sources/kernel/src/mm/paging.rs
+F:	sources/kernel/src/mm/paging/
 
 MEMORY MANAGEMENT - TLB
 M:	Sreehari Anil <sreeharianil@saeos.dev>
