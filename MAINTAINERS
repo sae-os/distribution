@@ -58,6 +58,17 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/kernel/src/arch/x86_64/acpi.rs
 
+AMDGPU DRIVER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/gpu/amdgpu/
+F:	configs/polaris10.json
+F:	docs/polaris.md
+F:	scripts/polaris-firmware.py
+F:	scripts/polaris-render.py
+F:	scripts/test_polaris.py
+
 APIC AND IOAPIC
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
@@ -672,6 +683,13 @@ S:	Maintained
 F:	sources/kernel/host-tests/fs_model.rs
 F:	sources/kernel/host-tests/fs_tests.rs
 F:	sources/kernel/src/fs/
+
+FIRMWARE LOADER
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/firmware/
+F:	scripts/firmware-test.toml
 
 FORMAL VERIFICATION
 M:	Sreehari Anil <sreeharianil@saeos.dev>
