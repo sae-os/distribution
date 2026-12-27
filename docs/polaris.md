@@ -103,3 +103,60 @@ If initialization stalls, stop the series. Save host and guest logs,
 check the VM holding the device, and release it before retrying. Restore
 the control configuration while stopped if needed. Leave host power
 cycling to the operator.
+
+## Stage 1 discovery
+
+The kernel option `kernel.drivers.amdgpu` defaults to false. Enable AMD
+Polaris discovery in `make menuconfig`, then pass `saeos.amdgpu=probe` at
+boot. For a one-off lab boot without changing the saved configuration,
+set the lab variables above and run the following from the distribution
+root with both guests stopped.
+
+```sh
+make lab-run LAB_FIRMWARE=polaris10 CMDLINE=saeos.amdgpu=probe \
+    FEATURES="$(cargo run --quiet -p ratconf -- features),amdgpu"
+```
+
+Only the tested VGA endpoint profile is supported (1002:67df revision
+ef, type 0, with the BAR layout above). The driver reads the subsystem
+IDs from PCI configuration space. It checks both Polaris10 SDMA files
+before returning success. The tested files have 52-byte version 1.1
+headers, IP 3.1, firmware version 58 and a 12,436-byte payload at
+offset 256. The parser uses the field layout in AMD's
+[amdgpu_ucode.h](https://codebrowser.dev/linux/linux/drivers/gpu/drm/amd/amdgpu/amdgpu_ucode.h.html).
+It checks structure and bounds. The distribution verifies file hashes
+during packaging.
+
+| Case | Expected graphics function in lspci -kv |
+| --- | --- |
+| Feature off, or parameter absent | (no driver) |
+| Missing SDMA file | (no driver), with a missing file diagnostic |
+| Truncated SDMA file | (no driver), with a header diagnostic |
+| Both valid | (driver found: amdgpu) |
+
+For the missing case, boot the base ISO with the feature and parameter.
+For truncation tests, use a separate test archive with a synthetic short
+file at /lib/firmware/amdgpu/polaris10_sdma.bin. Leave the verified cache
+intact. Save serial output for each case and stop the diskless guest
+before changing the ISO. Check the final ownership in lspci. The earlier
+PCI arrow only says a probe started.
+
+A successful probe reserves the graphics function and retains both
+images for this boot. The audio function remains independent. Disable the
+probe before using guest VFIO on that group. The driver does not map GPU
+registers, upload firmware, enable DMA or provide graphics acceleration.
+
+## Firmware service tests
+
+```sh
+make firmware-test KVM=false
+cargo test -p host-tests firmware
+cargo miri test -p host-tests firmware
+(cd target && kani ../sources/kernel/src/drivers/gpu/amdgpu/firmware.rs)
+```
+
+The boot test uses a synthetic initramfs file. Both BIOS and UEFI must
+report the early read, cancellation and deferred callback before QEMU
+exits. Kani checks the payload range arithmetic. The host tests exercise
+cache sharing, pin budgets, provider fallback, header rejection and PCI
+resource checks.
