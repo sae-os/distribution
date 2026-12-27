@@ -98,6 +98,95 @@ saeos:/home/sae$ lspci -kv
         with self.assertRaises(ValueError):
             check(post.replace("amdgpu=post", "amdgpu=vbios"), "vbios")
 
+        rows = (
+            "bar0=0xc0000000 fb=0x1ff0000 hdp=0x0 bif=0x3 vga=0x10",
+            "atom_kib start=0 fw=32 drv=32",
+            "gpu=0x0..0x200000000 visible=0x0..0x10000000",
+            "shadow=0..0x10000 driver=0xfff8000..0x10000000 fw_end=0x0 scanout=unverified scratch=blocked",
+            "domain=translated mc=deferred smu=deferred sdma=validated-only bm=0",
+        )
+        def capture(entries):
+            report = "".join(f"amdgpu: 02:00.0 inventory {row}\n" for row in entries)
+            pos = post.index("amdgpu: 02:00.0 discovery complete")
+            return post[:pos].replace("amdgpu=post", "amdgpu=inventory") + report + post[pos:]
+
+        inventory = capture(rows)
+        check(inventory, "inventory")
+        single = ("iommu: intel-vtd active (mode=strict, qi=on)\n"
+                  + inventory.split("02:00.1 1002:aaf0")[0])
+        check(single, "inventory", gpu_only=True)
+        with self.assertRaises(ValueError):
+            check(single, "inventory")
+        for bad in (single.replace("domain=translated", "domain=untranslated"),
+                    single.replace("mode=strict", "mode=passthrough"),
+                    single + "02:00.1 1002:aaf0 audio (no driver)\n"):
+            with self.assertRaises(ValueError):
+                check(bad, "inventory", gpu_only=True)
+        check(inventory.replace("start=0", "start=8388576")
+              .replace("0xfff8000..0x10000000 fw_end=0x0",
+                       "0x1ffff0000..0x1ffff8000 fw_end=0x200000000"), "inventory")
+        for bad in (capture(rows[:-1]), capture(rows + rows[:1]), capture(reversed(rows)),
+                    inventory.replace("hdp=0x0", "hdp=0x1"),
+                    inventory.replace("drv=32", "drv=33"),
+                    inventory.replace("validated-only bm=0", "validated-only bm=1"),
+                    inventory.replace("BACO reset", "PCI CONFIG reset"),
+                    inventory.replace("1849:5031", "1849:0000"),
+                    inventory.replace("scratch=blocked", "scratch=ready")):
+            with self.assertRaises(ValueError):
+                check(bad, "inventory")
+        with self.assertRaises(ValueError):
+            check(inventory.replace("amdgpu=inventory", "amdgpu=post"), "post")
+
+        scratch = single.replace("amdgpu=inventory", "amdgpu=scratch").replace(
+            "start=0", "start=8388576").replace(
+            "0xfff8000..0x10000000 fw_end=0x0", "0x1ffff0000..0x1ffff8000 fw_end=0x200000000")
+        done = "amdgpu: 02:00.0 discovery complete"
+        proof = ("amdgpu: 02:00.0 scratch offset=0xff00000 bytes=4096 patterns=2 "
+                 "guards=ok restore=ok vga=restored bm=0\n")
+        scratch = scratch.replace(done, proof + done)
+        check(scratch, "scratch", gpu_only=True)
+        for bad in (scratch.replace(proof, ""), scratch.replace(proof, proof * 2),
+                    scratch.replace("restore=ok", "restore=failed"),
+                    scratch.replace("guards=ok", "guards=failed"),
+                    scratch.replace("0xff00000", "0x0")):
+            with self.assertRaises(ValueError):
+                check(bad, "scratch", gpu_only=True)
+        blobs = ("mc", "k_smc", "rlc", "ce_2", "pfp_2", "me_2", "mec_2", "sdma", "sdma1")
+        firmware = ("".join(f"amdgpu: verified amdgpu/polaris10_{b}.bin version=0x1 bytes=4\n"
+                            for b in blobs)
+                    + "amdgpu: Polaris MC trained version=0x3b4dc40\n"
+                    + "amdgpu: SMU7 started version=0x171100 protected=true\n"
+                    + "amdgpu: 02:00.0 SMU7 ucode mask=0x47e status=0x47e bm=0\n"
+                    + "amdgpu: 02:00.0 recovery BACO POST verified bm=0\n")
+        loaded = scratch.replace("amdgpu=scratch", "amdgpu=ucode").replace(
+            done + " (no firmware upload)", firmware + done + " (firmware test reset)")
+        check(loaded, "ucode", gpu_only=True)
+        for key in ("MC trained", "SMU7 started", "status=0x47e", "POST verified"):
+            with self.assertRaises(ValueError):
+                check(loaded.replace(key, "missing"), "ucode", gpu_only=True)
+
+        reset = "amdgpu: 02:00.0 recovery BACO POST verified bm=0"
+        table = ("amdgpu: 02:00.0 GART vmid=0 table=0xf40f400000 pages=34 "
+                 "translated=1 invalidate=ok bm=0\n")
+        stopped = "amdgpu: 02:00.0 GART disabled pending=0 faults=0 bm=0\n"
+        marker = "amdgpu: SDMA0 marker=0x5ae00000 fence=1 rptr=64 bm=1\n"
+        copies = ("amdgpu: SDMA copy offset=4096 bytes=4096 seed=147 intermediate=ok guards=ok mismatches=0\n"
+                  "amdgpu: SDMA copy offset=4080 bytes=8192 seed=441 intermediate=ok guards=ok mismatches=0\n"
+                  "amdgpu: SDMA copy offset=64 bytes=65408 seed=10143 intermediate=ok guards=ok mismatches=0\n"
+                  "amdgpu: SDMA0 wrap=ok fence=71\n")
+        irq = ("amdgpu: IH vector=65 remapped=1 target=1\n" + marker + copies
+               + "amdgpu: IH drained traps=71 rptr=1136 wptr=1136\n"
+               + "amdgpu: IH traps=71 source=224 ring=0 ack=ok msi=off\n")
+        for mode, work, key in (("gart", "", "invalidate=ok"), ("ring", marker, "rptr=64"),
+                                ("copy", marker + copies, "intermediate=ok"), ("irq", irq, "traps=71")):
+            report = loaded.replace("amdgpu=ucode", f"amdgpu={mode}").replace(
+                reset, table + work + stopped + reset)
+            check(report, mode, gpu_only=True)
+            for bad in (report.replace(key, "failed"), report.replace(stopped, ""),
+                        report.replace("faults=0", "faults=1"), report.replace(table, table * 2)):
+                with self.subTest(mode=mode), self.assertRaises(ValueError):
+                    check(bad, mode, gpu_only=True)
+
 
 class FirmwareTests(unittest.TestCase):
     def test_bad_cache(self):
