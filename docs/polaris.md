@@ -143,8 +143,8 @@ PCI arrow only says a probe started.
 
 A successful probe reserves the graphics function and retains both
 images for this boot. The audio function remains independent. Disable the
-probe before using guest VFIO on that group. The driver does not map GPU
-registers, upload firmware, enable DMA or provide graphics acceleration.
+probe before using guest VFIO on that group. In Stage 1 mode the driver
+leaves GPU registers unmapped. Neither mode provides graphics acceleration.
 
 ## Firmware service tests
 
@@ -160,3 +160,135 @@ report the early read, cancellation and deferred callback before QEMU
 exits. Kani checks the payload range arithmetic. The host tests exercise
 cache sharing, pin budgets, provider fallback, header rejection and PCI
 resource checks.
+
+## Stage 2 read-only discovery
+
+Enable the same kernel feature as Stage 1. Use `saeos.amdgpu=discover`
+for a single register snapshot during PCI probe. The default stays off.
+The `probe` mode still stops after PCI and firmware checks. Neither mode
+uploads firmware, enables bus mastering, programs a ring or sets a mode.
+
+With the lab environment above, run one case at a time. After each boot,
+use the serial log path printed by the helper and stop the diskless guest
+before the next case.
+
+```sh
+features="$(cargo run --quiet -p ratconf -- features),amdgpu"
+make lab-run LAB_FIRMWARE=polaris10 FEATURES="$features" \
+    CMDLINE='loglevel=info saeos.amdgpu=discover'
+make lab-stop
+# Set capture to the path printed after "Serial log".
+python3 scripts/polaris-check.py discover "$capture"
+```
+
+The checker expects 8192 MiB by default.
+Compare it with Linux's `mem_info_vram_total` in bytes divided by 1048576.
+Use `--mib 4096` only when the reference device reports that size.
+
+| Checker case | Boot parameter | Image | Expected outcome |
+|---|---|---|---|
+| discover | saeos.amdgpu=discover | Polaris | Capacity, block reports and graphics ownership |
+| probe | saeos.amdgpu=probe | Polaris | Graphics ownership without register reports |
+| missing | saeos.amdgpu=discover | Base | Firmware error before MMIO, graphics unclaimed |
+
+For the base case set `LAB_FIRMWARE=` explicitly. The checker uses the
+final PCI listing and checks the audio function separately. An optional
+field may print `?`. A missing report line is a capture or driver error.
+A zero busy bit only describes the instant sampled. It cannot confirm that
+a block is present, powered or ready for work.
+
+### Mapping and ownership
+
+The driver rechecks the live PCI ID, class, revision, BAR5 and memory
+decode after validating both firmware files. It requires D0 when a PCI
+power capability is exposed. It never changes the power state. The
+Polaris10 identification comes from the supported PCI profile. The fuse
+revision is a separate observation.
+
+One boot-time aperture can be protected before process roots exist.
+The kernel checks for other translations and maps the 256 KiB BAR
+as 64 supervisor-only, uncacheable, read-only, non-executable pages.
+The boot CPU and secondary CPUs enable CR0.WP. Permission changes include
+a synchronous TLB flush. Kernel remaps and user aliases are refused for
+the life of the guard. On failure the guard restores previous translations
+or removes new leaves. A split huge page can remain split.
+
+Only a valid capacity of 4096 or 8192 MiB permits ownership. An all-ones
+read, a short BAR or an unexpected capacity fails that core check. For
+optional fields, the driver treats all ones or an unknown encoding as
+unavailable. A hardware hang or machine check cannot be handled like an
+invalid returned value. Stop the experiment if the guest stalls.
+
+### Register inventory
+
+Each index below counts 32-bit words from the live BAR5 base. The reader
+checks that all four bytes fit before one aligned volatile read. Use
+`index * 4` for a byte offset. The 19 reads happen in sequence. State can change between them.
+Only CONFIG_MEMSIZE is required.
+
+| Block | DWORD indices in hex | Observation and access rule |
+|---|---|---|
+| BIF | 150a, fc3 | CONFIG_MEMSIZE in MiB, PCIE_EFUSE4 revision bits 31-28 only |
+| GMC | 801, 9d8 | MC_SHARED_CHMAP channel code and MC_ARB_RAMCFG channel width. Multiply to obtain bus width |
+| SRBM | 394, 393, 395 | STATUS, STATUS2 and STATUS3. Sample once and reuse for memory, interrupt, power and media fields |
+| GFX and GRBM | 2004, 2002 | GUI activity and RLC busy from global status. No shader selection |
+| Command processor | 21a0 | CP_STAT busy bit. No queue or ring access |
+| SDMA 0 and 1 | 340d, 360d | STATUS_REG idle bit per engine. No pointer updates |
+| IH | e30 | IH_RB_CNTL enable bit. Read busy from SRBM. Never acknowledge interrupts |
+| DCE | 1b9c, 1d9c, 1f9c, 419c, 439c, 459c | CRTC master enable per pipe. No display programming |
+| UVD and VCE | shared 394, 393 | UVD and two VCE busy bits. Avoid local media registers and instance selection |
+| SMU | shared 394 | Pending request bit only. The indirect SMC path needs index writes |
+
+The table follows the Polaris10 hardware blocks in
+[Linux v6.12 vi.c](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/amd/amdgpu/vi.c#L2135-L2156).
+The version numbers in that list describe the family. SaeOS does not
+query an IP discovery table. The driver avoids ROM access, indexed
+GRBM windows, write-to-clear status, interrupt queues, HDP flush commands,
+power transitions and debug ports. The PCI audio function remains
+independent. The Linux virtual display and APU-only blocks do not
+describe extra physical RX 570 engines.
+
+Register names and bit layouts can be checked in the AMD
+[ASIC tables](https://github.com/torvalds/linux/tree/v6.12/drivers/gpu/drm/amd/include/asic_reg).
+Use the matching `_d.h` and `_sh_mask.h` files for BIF 5.0, GMC 8.1,
+OSS 3.0, GFX 8.0 and DCE 11.0. The register table versions and the
+marketing or IP versions can differ. For the interpretation, see the
+[VRAM calculation](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/amd/amdgpu/gmc_v8_0.c#L506-L560),
+[direct status registers](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/amd/amdgpu/vi.c#L660-L690),
+[interrupt controller](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/amd/amdgpu/tonga_ih.c)
+and [display pipe count](https://github.com/torvalds/linux/blob/v6.12/drivers/gpu/drm/amd/amdgpu/dce_v11_0.c#L489-L529).
+The Linux driver also has cached and indexed paths. A name appearing
+in its query list alone does not justify reading it during early boot.
+
+### Observed on the ASRock RX 570
+
+Five Linux to SaeOS to Linux handoffs with this card returned 8192 MiB
+and a 256-bit bus on every discovery boot. Linux reported 8589934592
+bytes. The fuse revision was 1 and the PCI revision was ef. Both SDMA
+idle bits were set. The six CRTC master enables and the interrupt ring
+enable were clear. Treat these as observations on this board, not
+required defaults for other cards.
+
+Proxmox warned about individual PCI reset on each return. The Linux
+reference guest still passed the RadeonSI pixel check after every
+handoff. This verifies the tested return path only. It does not establish
+support for a function-level reset.
+
+### Reproduce the checks
+
+```sh
+cargo test -p host-tests
+cargo miri test -p host-tests -- amdgpu polaris mmio_pages
+(cd sources/kernel && cargo kani -p kani-mapping --harness mmio_span_is_minimal_and_bounded)
+make smp-test KVM=false
+make initramfs polaris-initramfs
+python3 scripts/test_polaris.py
+```
+
+Kani checks range arithmetic. The simulated reads check the exact offset
+set and error handling. The QEMU boot test uses disposable write-back RAM
+to exercise a real supervisor write fault, rollback and alias rejection.
+Never test write protection by storing to the physical GPU. For handoff
+testing, start with a successful Linux render, then repeat the discovery
+boot and Linux render five times. Check both guests are stopped between
+assignments and retain each serial log and renderer result.
