@@ -1,7 +1,7 @@
 {
   "inputs": {
-    "manifest.lock": "791c621cfef352ad8e7f768e408b0dc4b90cd535bb09e062fcf0b69a12edfc75",
-    "manifest.sexp": "240485e58857a8cf51f1d9bb0260cabf970c31883fd7b9feae7169af61595f53"
+    "manifest.lock": "0c7dac4e698aabb44eb559e5bb3f5222d90faba6384cfe5e39e4c2ace1dc03d8",
+    "manifest.sexp": "de6d567841d7368d94cbe988eb6a15e59e27a4a2aed2f93631bb653dd10bb2fe"
   },
   "projects": [
     {
@@ -89,15 +89,15 @@
       }
     },
     {
-      "commit": "76e32384aa8b7405bcad9f13566bf7dfe692425d",
-      "hash": "sha256-pMYSkrVMnoanaNUOyC6xGYVrOOH5YhBkYL1qpAExPE4=",
+      "commit": "3ff22d7d8766940b58fdf633ce555163d0c9ad67",
+      "hash": "sha256-hnoR+2bbO0vS+0ig5wIPj7y3AqsM2LBfV2ib+Nr+1O8=",
       "id": "kernel",
       "parent": null,
       "path": "sources/kernel",
       "remote": "https://github.com/sae-os/kernel.git",
       "selector": {
         "kind": "commit",
-        "value": "76e32384aa8b7405bcad9f13566bf7dfe692425d"
+        "value": "3ff22d7d8766940b58fdf633ce555163d0c9ad67"
       }
     },
     {
