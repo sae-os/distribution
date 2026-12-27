@@ -292,3 +292,126 @@ Never test write protection by storing to the physical GPU. For handoff
 testing, start with a successful Linux render, then repeat the discovery
 boot and Linux render five times. Check both guests are stopped between
 assignments and retain each serial log and renderer result.
+
+## Stage 3 VBIOS and ASIC_Init POST
+
+Stage 3 adds two boot modes under the same `amdgpu` kernel feature while
+leaving `probe` (Stage 1) and `discover` (Stage 2) unchanged:
+
+- `saeos.amdgpu=vbios`: read-only VBIOS acquisition and AtomBIOS table
+  inspection on top of Stage 2 discovery, using `ReadOnlyMmio` only.
+- `saeos.amdgpu=post`: VBIOS acquisition, AtomBIOS VM construction,
+  Polaris10 BACO reset (with PCI CONFIG fallback), live AtomBIOS
+  `ASIC_Init` execution under `ReadWriteMmio`, and post-POST verification
+  under `ReadOnlyMmio`.
+
+Neither mode uploads microcode, enables PCI bus mastering, allocates
+VRAM/GART buffers, programs DMA rings, or brings up display outputs.
+
+```sh
+features="$(cargo run --quiet -p ratconf -- features),amdgpu"
+make lab-run LAB_FIRMWARE=polaris10 FEATURES="$features" \
+    CMDLINE='loglevel=info saeos.amdgpu=post'
+make lab-stop
+# Set capture to the path printed after "Serial log".
+python3 scripts/polaris-check.py post "$capture"
+```
+
+| Checker case | Boot parameter | Image | Expected outcome |
+|---|---|---|---|
+| vbios | saeos.amdgpu=vbios | Polaris | Stage 2 reports plus VBIOS source and AtomBIOS tables (no writes) |
+| post | saeos.amdgpu=post | Polaris | VBIOS, reset, live ASIC_Init POST (`BIOS_SCRATCH_7=0x200`, `bm=0`), and Stage 2 reports |
+
+### VBIOS acquisition and AtomBIOS parsing
+
+VBIOS acquisition follows Linux `amdgpu_get_bios()` ordering adapted for
+early boot:
+
+1. ACPI `VFCT` table (`acpi::find_boot_table(*b"VFCT")`), matching the
+   live PCI vendor, device, and bus/device/function identity.
+2. BAR0 VRAM shadow when `BIOS_SCRATCH_7` reports `ATOM_S7_ASIC_INIT_COMPLETE`
+   (`0x200`).
+3. PCI Expansion ROM BAR (`0x30`), sized non-destructively and restored
+   unconditionally after reading.
+4. SMC ROM aperture fallback (`post` mode only, when writable MMIO is
+   permitted).
+
+Every candidate image is validated for the `0x55 0xaa` ROM signature,
+512-byte declared length, zero byte checksum, `PCIR` vendor/device match,
+and `ATOM` header signature before parsing.
+
+The pure-Rust, unaligned-safe AtomBIOS parser requires the core header,
+`MasterCommandTable`, `MasterDataTable`, `FirmwareInfo` v2.2, and
+`VRAM_Info` v2.2. Optional tables (`Object_Header`, `PowerPlayInfo`,
+`VRAM_UsageByFirmware`, `GFX_Info`) and `IndirectIOAccess` (IIO) methods
+degrade gracefully when absent.
+
+### BACO reset and live ASIC_Init execution
+
+Before requesting writable MMIO in `post` mode, the driver acquires and
+validates the VBIOS and constructs the AtomBIOS virtual machine (all 126
+opcodes plus the IIO micro-engine, with explicit ROM bounds checks, step
+limits, IIO limits, and a 16-frame call-depth cap, using no `unsafe`
+code).
+
+Writable access uses `ReadWriteMmio`, a bounded early-boot uncacheable
+BAR5 guard that shares the exclusive aperture tracker with `ReadOnlyMmio`
+and unmaps on `Drop`. PCI bus mastering (`COMMAND_BUS_MASTER`) is checked
+and cleared before reset and verified as `bm=0` after `ASIC_Init`.
+
+On Polaris10 parts advertising BACO (`CC_BIF_BX_FUSESTRAP0` bit 1 set),
+the driver runs the pure-Rust Polaris10 BACO (Bus Alive, Chip Off) reset
+sequence matching Linux `polaris_baco.c` and `smu7_baco.c` using only BAR5
+MMIO registers. Inside QEMU/VFIO, PCI config offset `0x7c` falls inside
+read-only PCIe `DEVCAP2`, so guest writes to `0x7c` are dropped and
+running `ASIC_Init` without a prior BACO reset wedges the Polaris10 SMC.
+BACO resets the core and SMC cleanly, clears `BIOS_SCRATCH_7` to `0x0`,
+and leaves the ASIC in cold unPOSTed state for `ASIC_Init`. Cards without
+BACO fall back to the PCI CONFIG reset path.
+
+After `ASIC_Init` completes, `ReadWriteMmio` is dropped immediately and
+the driver re-maps BAR5 under `ReadOnlyMmio` to verify `CONFIG_MEMSIZE`,
+`BIOS_SCRATCH_7 & 0x200 != 0`, `COMMAND_BUS_MASTER == 0`, and all 19
+Stage 2 register checks before claiming the graphics function.
+
+### Observed on the ASRock RX 570 (Stage 3)
+
+On the ASRock RX 570 (1002:67df rev ef, subsystem 1849:5031), SaeOS
+acquired a 59,904-byte VBIOS from ACPI `VFCT` (ATOM rev 1.1, part number
+`113-EXT800156-L02`, version `015.050.002.001.800156`, date
+`2022/03/14 22:30`, `D00033 Polaris20 XL A1 GDDR5 256Mx32 8GB
+300e/400m`).
+
+The parser reported 62/81 command tables, 21/35 data tables, 6 IIO
+methods, `FirmwareInfo` v2.2 (`sclk=300000 kHz`, `mclk=400000 kHz`,
+`ref=100000/100000 kHz`, `vddc=900 mV`), `VRAM_Info` v2.2 (1 SK Hynix
+GDDR5 8192 MiB module, `H5GC8H24AJR`), `Object_Header` v1.3 (5
+connectors/encoders/paths), `PowerPlayInfo` v7.1 (833 bytes),
+`VRAM_UsageByFirmware` v1.5 (32 KiB firmware / 32 KiB driver), and
+`GFX_Info` v2.3 (`ip=8.1`, 4 SE, 1 SH/SE, 9 CU/SH, 8 pipes).
+
+Across five consecutive `saeos.amdgpu=post` to Linux RadeonSI handoff
+cycles (bracketed by `probe`, `discover`, `missing`, and `vbios` runs
+plus initial and final Linux reference checks):
+
+- BACO reset cleared `BIOS_SCRATCH_7` from `0x200` to `0x0` with
+  `CONFIG_MEMSIZE=0x2000`.
+- Live `ASIC_Init` executed 152 command tables (max call depth 5,
+  44,656 to 45,329 bytecode opcodes, 15,985 to 16,210 register reads,
+  1,359 to 1,474 register writes, 42 IIO reads, 61 IIO writes, 3,914 us
+  total delay across the five cycles), restoring `BIOS_SCRATCH_7=0x200`
+  with `bm=0` and all Stage 2 checks passing.
+- After every POST boot, the Debian 13 reference guest bound `amdgpu`,
+  reported `8589934592` bytes of VRAM, and passed the headless RadeonSI
+  magenta pixel check.
+
+### Reproduce Stage 3 checks
+
+```sh
+cargo test -p host-tests
+cargo miri test -p host-tests -- amdgpu polaris mmio_pages expansion_rom_bar_sizing_preserves_state
+(cd sources/kernel && cargo kani -p kani-mapping)
+make smp-test KVM=false
+make firmware-test KVM=false
+python3 scripts/test_polaris.py
+```
