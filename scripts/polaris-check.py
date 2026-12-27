@@ -11,7 +11,8 @@ VBIOS_REPORTS = ("amdgpu: VBIOS ", "amdgpu: ATOM BIOS pn=",
                  "amdgpu: VRAM_Info ")
 
 
-ADVANCED = ("gart", "ring", "copy", "irq")
+GFX = ("gfx-ring", "gfx-irq", "compute")
+ADVANCED = ("gart", "ring", "copy", "irq", *GFX)
 FIRMWARE = ("ucode", *ADVANCED)
 WRITES = ("scratch", *FIRMWARE)
 INVENTORY = ("inventory", *WRITES)
@@ -212,6 +213,14 @@ def check(text, mode, mib=8192, *, gpu_only=False):
     elif "amdgpu: SDMA copy " in boot:
         raise ValueError("unexpected SDMA copy")
 
+    gfx_ring = "amdgpu: GFX0 ring scratch=0xdeadbeef marker=0x5ae50000 fence=2 rptr=512 bm=1"
+    if mode in GFX:
+        if (boot.count(gfx_ring) != 1 or not boot.index(prefix + "GART vmid=")
+                < boot.index(gfx_ring) < boot.index(prefix + "GART disabled")):
+            raise ValueError("missing GFX0 ring execution evidence")
+    elif "amdgpu: GFX0 " in boot:
+        raise ValueError("unexpected GFX0 execution")
+
     if mode == "irq":
         vector = re.findall(r"amdgpu: IH vector=(\d+) remapped=1 target=1", boot)
         drained = "amdgpu: IH drained traps=71 rptr=1136 wptr=1136"
@@ -222,8 +231,36 @@ def check(text, mode, mib=8192, *, gpu_only=False):
                 < boot.index("amdgpu: SDMA0 wrap=ok") < boot.index(drained) < boot.index(ack)
                 < boot.index(prefix + "GART disabled")):
             raise ValueError("missing IH delivery or teardown")
-    elif "amdgpu: IH " in boot:
-        raise ValueError("unexpected interrupts")
+    elif mode == "gfx-irq":
+        vector = re.findall(r"amdgpu: IH vector=(\d+) remapped=1 target=1", boot)
+        wrap = "amdgpu: GFX0 irq wrap=ok submissions=8 fence=10 rptr=512"
+        drained = "amdgpu: IH drained traps=16 msis=8 rptr=256 wptr=256"
+        ack = "amdgpu: IH traps=16 source=181 ring=0 ack=ok msi=off"
+        if (len(vector) != 1 or not 32 <= int(vector[0]) <= 255
+                or "amdgpu: GFX0 compute " in boot
+                or any(boot.count(line) != 1 for line in (wrap, drained, ack))
+                or not boot.index(gfx_ring) < boot.index("amdgpu: IH vector=")
+                < boot.index(wrap) < boot.index(drained) < boot.index(ack)
+                < boot.index(prefix + "GART disabled")):
+            raise ValueError("missing GFX0 EOP interrupt or teardown evidence")
+    elif mode == "compute":
+        vector = re.findall(r"amdgpu: IH vector=(\d+) remapped=1 target=1", boot)
+        vram = ("amdgpu: GFX0 compute pass=vram words=16384 groups=256 "
+                "seed=0x13579bdf sdma=ok mismatches=0")
+        gart = ("amdgpu: GFX0 compute pass=gart words=16128 groups=252 "
+                "seed=0x2468ace1 guards=ok mismatches=0")
+        drained = "amdgpu: IH drained traps=4 msis=2 rptr=64 wptr=64"
+        ack = "amdgpu: IH traps=4 source=181 ring=0 ack=ok msi=off"
+        if (len(vector) != 1 or not 32 <= int(vector[0]) <= 255
+                or "amdgpu: GFX0 irq " in boot
+                or any(boot.count(line) != 1 for line in (vram, gart, drained, ack))
+                or not boot.index(gfx_ring) < boot.index("amdgpu: IH vector=")
+                < boot.index(vram) < boot.index(gart) < boot.index(drained) < boot.index(ack)
+                < boot.index(prefix + "GART disabled")):
+            raise ValueError("missing GFX0 compute or teardown evidence")
+    else:
+        if "amdgpu: IH " in boot or "amdgpu: GFX0 irq " in boot or "amdgpu: GFX0 compute " in boot:
+            raise ValueError("unexpected interrupts or GFX0 diagnostics")
 
 
 if __name__ == "__main__":

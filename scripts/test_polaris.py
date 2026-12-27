@@ -187,6 +187,39 @@ saeos:/home/sae$ lspci -kv
                 with self.subTest(mode=mode), self.assertRaises(ValueError):
                     check(bad, mode, gpu_only=True)
 
+        gfx_ring = "amdgpu: GFX0 ring scratch=0xdeadbeef marker=0x5ae50000 fence=2 rptr=512 bm=1\n"
+        gfx_irq = (gfx_ring
+                   + "amdgpu: IH vector=65 remapped=1 target=1\n"
+                   + "amdgpu: GFX0 irq wrap=ok submissions=8 fence=10 rptr=512\n"
+                   + "amdgpu: IH drained traps=16 msis=8 rptr=256 wptr=256\n"
+                   + "amdgpu: IH traps=16 source=181 ring=0 ack=ok msi=off\n")
+        compute = (gfx_ring
+                   + "amdgpu: IH vector=65 remapped=1 target=1\n"
+                   + "amdgpu: GFX0 compute pass=vram words=16384 groups=256 seed=0x13579bdf sdma=ok mismatches=0\n"
+                   + "amdgpu: GFX0 compute pass=gart words=16128 groups=252 seed=0x2468ace1 guards=ok mismatches=0\n"
+                   + "amdgpu: IH drained traps=4 msis=2 rptr=64 wptr=64\n"
+                   + "amdgpu: IH traps=4 source=181 ring=0 ack=ok msi=off\n")
+        for mode, work, key in (("gfx-ring", gfx_ring, "scratch=0xdeadbeef"),
+                                ("gfx-irq", gfx_irq, "submissions=8"),
+                                ("compute", compute, "guards=ok")):
+            report = loaded.replace("amdgpu=ucode", f"amdgpu={mode}").replace(
+                reset, table + work + stopped + reset)
+            check(report, mode, gpu_only=True)
+            for bad in (report.replace(key, "failed"), report.replace(stopped, ""),
+                        report.replace("faults=0", "faults=1"), report.replace(table, table * 2),
+                        report.replace("amdgpu=" + mode, "amdgpu=gart")):
+                with self.subTest(mode=mode), self.assertRaises(ValueError):
+                    check(bad, mode, gpu_only=True)
+            with self.subTest(mode=mode, cross="sdma"), self.assertRaises(ValueError):
+                check(report.replace(gfx_ring, gfx_ring + marker), mode, gpu_only=True)
+        with self.assertRaises(ValueError):
+            check(loaded.replace("amdgpu=ucode", "amdgpu=gfx-ring").replace(
+                reset, table + gfx_irq + stopped + reset), "gfx-ring", gpu_only=True)
+        with self.assertRaises(ValueError):
+            check(loaded.replace("amdgpu=ucode", "amdgpu=compute").replace(
+                reset, table + compute.replace("source=181", "source=224") + stopped + reset),
+                "compute", gpu_only=True)
+
 
 class FirmwareTests(unittest.TestCase):
     def test_bad_cache(self):
