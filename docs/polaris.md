@@ -415,3 +415,155 @@ make smp-test KVM=false
 make firmware-test KVM=false
 python3 scripts/test_polaris.py
 ```
+
+## Stage 4A post-POST inventory
+
+`saeos.amdgpu=inventory` performs the Stage 3 BACO reset and live ASIC_Init
+on the ASRock 1849:5031 profile. These steps write hardware. Only the
+additional inventory is read-only. It requires PCI power management, D0,
+a matching live BAR0 and BAR5, and BACO support. There is no PCI reset
+fallback in this mode. Use the dedicated VFIO pair described above.
+
+```sh
+features="$(cargo run --quiet -p ratconf -- features),amdgpu"
+make lab-run LAB_FIRMWARE=polaris10 FEATURES="$features" \
+    CMDLINE='loglevel=info saeos.amdgpu=inventory'
+make lab-stop
+# Set capture to the path printed after "Serial log".
+python3 scripts/polaris-check.py inventory "$capture"
+```
+
+Read the raw MC_VM_FB_LOCATION, HDP_NONSURFACE_BASE, BIF_FB_EN and
+VGA_HDP_CONTROL samples alongside the Stage 2 CRTC report. The checker
+recomputes the 8 GiB GPU range and the 256 MiB visible window. Ranges
+use byte units and exclusive ends. BAR0 is a CPU physical address.
+Shadow and Atom reservations are offsets from VRAM start. The low
+64 KiB is conservatively excluded. For VRAM_UsageByFirmware v1.5, a
+nonzero KiB start separates driver storage below from firmware above.
+A zero start puts driver storage at the aperture end on this profile.
+In that case `fw_end=0x0` means unknown firmware placement.
+
+The domain field reports the guest IOMMU translation state at probe.
+It cannot establish that a future DMA allocation is isolated. MC and
+SMU loading remain deferred and the two SDMA files are only validated.
+No scratch page is selected, even when the checker passes. Review scanout,
+firmware ownership and HDP coherency before introducing any VRAM writes.
+
+### First inventory observation
+
+The ASRock RX 570 reported CPU BAR0 at `0x7000000000`, GPU VRAM at
+`[0xf400000000, 0xf600000000)` and the visible GPU window at
+`[0xf400000000, 0xf410000000)`. The Atom v1.5 start was 8388576 KiB.
+Driver and firmware storage occupied the final two 32 KiB ranges.
+BIF_FB_EN was 3, VGA_HDP_CONTROL was 0 and all six CRTC enables were
+clear. These observations alone cannot establish scratch ownership.
+
+The guest reported no DMAR or IVRS table and used direct physical DMA
+addressing. The GPU remained at `bm=0`. Require a verified translated
+guest domain before any later host DMA experiment.
+
+### Strict VT-d inventory profile
+
+On this host the default virtual IOMMU width of 48 exceeded the VFIO
+limit of 39 bits. QEMU also rejected assigning both functions in group 2
+to separate guest address spaces. For this profile only, the stopped
+development guest uses `machine: q35,viommu=intel,aw-bits=39` and
+`hostpci0: 0000:01:00.0,pcie=1`. Keep HDMI audio bound to VFIO on the
+host. Never assign it to another running guest. The reference guest still
+uses both functions and must remain stopped while SaeOS runs.
+
+Set `LAB_EXPECT='1002:67df'` for the development guest and validate with
+`python3 scripts/polaris-check.py inventory --gpu-only "$capture"`.
+This requires strict VT-d, a translated graphics domain and no RX 570
+audio function. The default checker still requires both functions.
+The first strict boot reported 39-bit addressing, queued invalidation
+and interrupt remapping enabled, and BM off. This establishes domain
+selection only. Validate each actual DMA mapping before enabling BM.
+
+## Stage 4 hardware diagnostics
+
+These are finite, destructive-to-device-state boot experiments for the
+dedicated ASRock RX 570 VFIO lab. Keep the console on the separate QEMU
+display. Neither a live desktop nor bare metal is qualified. Each mode
+runs the previous checks and adds one experiment. No mode starts by
+default. Use the strict graphics-only profile above and an image built
+with the checked-in firmware hashes. Use two online vCPUs for IRQ tests.
+
+| saeos.amdgpu | Additional work | Required evidence |
+|---|---|---|
+| scratch | Guard BAR5 and three BAR0 pages together | Two patterns, both neighbors unchanged, original page and VGA state restored |
+| ucode | Train MC, boot SMU7, stage the firmware table in VRAM | All requested bits in UcodeLoadStatus, BM off, recovery BACO and POST |
+| gart | Map the diagnostic buffers under strict guest translation | VMID0 table readback and invalidation, no bus mastering |
+| ring | Enable bus mastering and submit a polled SDMA0 WRITE and FENCE | Marker, fence and read-pointer writeback |
+| copy | Exercise both legs of a transfer and wrap the ring | Intermediate and host comparisons, source and guard checks |
+| irq | Use Tonga IH and remapped MSI on AP 1 for the same work | 71 correlated SDMA traps, consumed vectors, MSI disabled |
+
+For example, after the earlier gates have passed:
+
+```sh
+mode=scratch
+features="$(cargo run --quiet -p ratconf -- features),amdgpu"
+make lab-run LAB_FIRMWARE=polaris10 FEATURES="$features" \
+    CMDLINE="loglevel=info saeos.amdgpu=$mode"
+make lab-stop
+# Set capture to the serial log printed by the helper.
+python3 scripts/polaris-check.py "$mode" --gpu-only "$capture"
+```
+
+Keep both guests stopped between runs. For each new writing milestone
+require five consecutive paired SaeOS captures and Debian reference
+checks. Confirm hardware rendering and 8589934592 bytes of VRAM every
+time. A failed or partial capture does not count. Stop on a fault, timeout,
+missing recovery or failed reference render. Confirm quiescence before
+reassigning the card. Never start the peer while the device is active.
+
+### Ownership and teardown
+
+The inventory reports the state before the write checks. The scratch
+mode additionally verifies console separation, idle SDMA, disabled
+CRTCs and a matching Atom layout. It temporarily disables VGA memory
+access and uses HDP flush and invalidate readbacks. VRAM offsets below
+are relative to the GPU framebuffer base.
+
+| Region | Use |
+|---|---|
+| First 64 KiB | Excluded ROM shadow |
+| 244 to 246 MiB | GART table, default page and intermediate copy storage |
+| 248 to 250 MiB | SMU table, scratch and firmware staging |
+| Page at 255 MiB and neighbors | Reversible CPU scratch diagnostic |
+| Last 64 KiB of 8 GiB | Atom driver and firmware reservations |
+
+Only the scratch test restores the page contents. Firmware and queue
+modes consume private staging storage until reset. MC and SMU uploads
+are restricted to the pinned firmware set. SDMA1 receives firmware but
+does not submit work. The CPU uses BAR5 write-pointer updates, with no
+doorbell or user queues.
+
+VMID0 addresses at 4 GiB refer to 34 pages within a 2 MiB GART window.
+The ring and source are device-readable, the destination device-writable,
+and writeback is shared. The IH ring uses a separate device DMA address.
+The allocator must return actual translations below the 39-bit lab limit.
+Ring progress and interrupt delivery are checked independently. Shutdown
+drains clients, disables the GPU mappings, checks bus mastering and PCIe
+pending status, then releases buffers. A failed drain retains mappings
+and halts the guest. Firmware modes finish with a second BACO and POST.
+
+### RX 570 VFIO results
+
+Each of scratch, ucode, gart, ring, copy and irq passed five consecutive
+SaeOS-to-Debian handoffs. The reference guest reported 8589934592 bytes
+and rendered the RadeonSI magenta pixel after every qualifying boot.
+The individual PCI reset warning remained present. VFIO group resets and
+the reference render were checked separately. The graphics-only VM used
+a 39-bit Intel vIOMMU. The gart through irq test images omitted the
+unrelated emulated HDA driver after a timeout before PCI GPU probe.
+
+The protected SMU reported status 0x5fe for mask 0x47e. VMID0 used the
+table at 0xf40f400000. SDMA0 returned marker 0x5ae00000, fence 1 and a
+64-byte read pointer. The 4096, 8192 and 65408 byte copies matched in
+both directions. The last ran after ring wrap. With interrupts enabled,
+each run consumed 71 source-224 vectors on ring zero. Both IH pointers
+reached 1136 bytes. The first implementation left IH_BUSY set after
+masking interrupts. The final sequence checks the drain, disables the
+ring, zeros both pointers, waits 1 ms and verifies idle before release.
+The earlier quarantined boot is excluded from the five successful runs.
