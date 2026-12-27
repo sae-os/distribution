@@ -24,3 +24,4 @@ include make/desktop.mk
 include make/tests/desktop.mk
 include make/clean.mk
 include make/help.mk
+include make/lab.mk

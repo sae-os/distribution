@@ -18,6 +18,8 @@ help:
 	@echo "  badapple-data (convert Bad Apple video into initramfs/badapple/ for /bin/badapple)"
 	@echo "  prep-sshd sets the SaeOS development password; run SSHD=true starts QEMU with host SSH"
 	@echo "  iso: target/saeos.iso for BIOS and UEFI, CD or USB stick (CMDLINE built in)"
+	@echo "  polaris-firmware polaris-initramfs polaris-iso (FIRMWARE_OFFLINE=1 for cached builds)"
+	@echo "  lab-build lab-deploy lab-run lab-serial lab-status lab-stop (see docs/polaris.md)"
 	@echo "  netboot netboot-serve netboot-test (PXE with BOOT_TYPE=bios|uefi, optional IS_DEV=y, GNU_CORE_UTILS=y and UEFI SWAY=y)"
 	@echo "  menuconfig defconfig randconfig [KCONFIG_SEED=0xDEADBEEF] tinyconfig olddefconfig savedefconfig"
 	@echo "  test boot-test iommu-test smp-test smp-stress user-test net-test net-peer-test tcp-test ssh-test rng-test usb-keyboard-test sound-test fb-test virtio-gpu-test badapple-test iso-test usb-keyboard-iso host-test miri mm-stress mm-stress-uefi mm-guard-test fault-test panic-lock-test"
