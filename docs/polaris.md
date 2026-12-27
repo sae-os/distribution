@@ -567,3 +567,130 @@ reached 1136 bytes. The first implementation left IH_BUSY set after
 masking interrupts. The final sequence checks the drain, disables the
 ring, zeros both pointers, waits 1 ms and verifies idle before release.
 The earlier quarantined boot is excluded from the five successful runs.
+
+## Stage 5 GFX8 ring, interrupts, and compute
+
+Stage 5 adds three opt-in boot modes on top of the Stage 4 strict
+graphics-only VFIO profile (`machine: q35,viommu=intel,aw-bits=39`,
+`hostpci0: 0000:01:00.0,pcie=1`, two online vCPUs) while keeping all
+Stage 1 through Stage 4 modes intact. No mode starts by default. Neither
+a live desktop nor bare metal is qualified.
+
+| saeos.amdgpu | Additional work | Required evidence |
+|---|---|---|
+| gfx-ring | Enable GFX 8.0 CP (`CP_RB0`) and submit polled PM4 packets | Scratch `0xdeadbeef`, marker `0x5ae50000`, fence 2, `rptr=512`, `bm=1`, clean recovery |
+| gfx-irq | Route CP EOP (`source=181`) through Tonga IH and remapped MSI on AP 1 across two `CP_RB0` wraps | 8 submissions, fence 10, `rptr=512`, 16 consumed `source=181` traps, 8 MSIs, MSI disabled |
+| compute | Dispatch a live GCN4 (`gfx803`) compute shader in VRAM and across VMID0 GART with SDMA0 interop | Pass 1 VRAM (16384 words, 256 groups, `sdma=ok`), Pass 2 GART (16128 words, 252 groups, `guards=ok`), 0 mismatches, 4 traps, 2 MSIs |
+
+Run one mode at a time with both guests stopped between runs:
+
+```sh
+mode=compute
+features="$(cargo run --quiet -p ratconf -- features),amdgpu"
+make lab-run LAB_FIRMWARE=polaris10 FEATURES="$features" \
+    CMDLINE="loglevel=info saeos.amdgpu=$mode"
+make lab-stop
+# Set capture to the serial log printed by the helper.
+python3 scripts/polaris-check.py "$mode" --gpu-only "$capture"
+```
+
+### Private VRAM layout and non-executable host GART
+
+Stage 5 keeps all shader code and the `CP_RB0` PM4 ring buffer inside the
+private 244 to 246 MiB VRAM window, which avoids mapping any host RAM as
+GPU-executable. All host-RAM VMID0 GART PTEs remain strictly
+non-executable (the `EXECUTABLE` PTE bit is never set). Offsets below are
+relative to the 244 MiB (`0xf40f400000`) private region base:
+
+| Offset | Size | Use |
+|---|---|---|
+| `0x00000` | 4 KiB | VMID0 GART page table |
+| `0x01000` | 4 KiB | Default dummy page |
+| `0x10000` | 64 KiB | Intermediate VRAM buffer A (SDMA0 and compute source) |
+| `0x20000` | 64 KiB | Intermediate VRAM buffer B (compute Pass 1 destination) |
+| `0x30000` | 4 KiB | `CP_RB0` PM4 ring buffer (1024 dwords, BAR5 `WPTR` updates only) |
+| `0x40000` | 256 bytes | 256-byte-aligned GCN4 (`gfx803`) compute shader binary |
+
+### GFX8 CP bring-up, EOP interrupts, and GCN4 compute
+
+SMU7 already loads and verifies `RLC`, `CE`, `PFP`, `ME`, and `MEC`
+microcode during Stage 4 firmware bring-up (`mask=0x47e`, `status=0x5fe`).
+Stage 5 initializes `GRBM`, `SRBM`, `GC_USER_RB_BACKEND_DISABLE`,
+`PA_SC_RASTER_CONFIG`, tiling modes, `SH_MEM_CONFIG`, and
+`SH_MEM_BASES = 0x6000_6000` (so 40-bit VRAM and VMID0 GART flat
+addresses with upper bits `0x0000` never collide with the LDS or scratch
+apertures), unhalts `CP_ME_CNTL`, and runs `CP_RB0` with BAR5
+`CP_RB0_WPTR` writes and no doorbells.
+
+Each `CP_RB0` fence uses Linux v6.12's double `EVENT_WRITE_EOP` sequence
+(`CACHE_FLUSH_AND_INV_TS_EVENT`) to flush L2 and write back the 64-bit
+fence value to host writeback memory. With `CP_INT_CNTL_RING0` enabled,
+each submission posts two `source=181` (`context=0`, `ring=0`) IV entries
+to the Tonga IH ring, coalesced into one remapped MSI on AP 1.
+`gfx-irq` submits 8 fenced batches across two full 1024-dword ring wraps
+(fence 2 through 10, `rptr=512`, 16 `source=181` IVs, 8 MSIs,
+`rptr=256 wptr=256`).
+
+The `compute` mode dispatches a 26-dword hand-encoded GCN4 (`gfx803`)
+compute shader (`s_load_dwordx4`, `flat_load_dword`, `v_xor_b32`,
+`v_add_u32`, `flat_store_dword`, `s_endpgm`) with 64 threads per
+workgroup and `COMPUTE_VMID = 0` programmed explicitly alongside
+`COMPUTE_PGM_RSRC1` and `COMPUTE_PGM_RSRC2` (BACO/POST leaves
+`COMPUTE_VMID` uninitialized):
+
+1. Pass 1 (`vram`): transforms 16,384 words (64 KiB, 256 workgroups,
+   seed `0x13579bdf`) from VRAM buffer A to VRAM buffer B, then uses
+   SDMA0 to copy VRAM buffer B back to translated host RAM for
+   word-by-word CPU verification (`sdma=ok mismatches=0`).
+2. Pass 2 (`gart`): transforms 16,128 words (63 KiB, 252 workgroups,
+   seed `0x2468ace1`) from VRAM buffer A directly into the translated
+   host destination buffer via VMID0 GART and 39-bit Intel VT-d,
+   verifying every output word plus 64-byte leading and trailing guard
+   strips (`guards=ok mismatches=0`).
+
+Teardown masks `CP_INT_CNTL_RING0`, drains and disables the Tonga IH
+ring and MSI vector, halts `CP_ME_CNTL` and `CP_RB0_CNTL`, disables
+VMID0 GART, verifies `pending=0 faults=0 bm=0`, releases DMA buffers,
+and runs a full recovery BACO reset and AtomBIOS `ASIC_Init` POST. If
+any engine fails to quiesce, DMA mappings are retained and the guest
+halts rather than freeing in-flight pages.
+
+### RX 570 VFIO results (Stage 5)
+
+Each of `gfx-ring`, `gfx-irq`, and `compute` passed five consecutive
+paired SaeOS-to-Debian RadeonSI handoffs (15 Stage 5 cycles), followed
+by one Stage 4 `irq` regression cycle (16 total paired cycles) on the
+ASRock RX 570 (`1002:67df` rev `ef`, subsystem `1849:5031`) under the
+39-bit Intel vIOMMU graphics-only profile:
+
+- `gfx-ring` (5/5): `scratch=0xdeadbeef`, `marker=0x5ae50000`, `fence=2`,
+  `rptr=512`, `bm=1`, `GART disabled pending=0 faults=0 bm=0`, recovery
+  BACO POST verified.
+- `gfx-irq` (5/5): `wrap=ok`, `submissions=8`, `fence=10`, `rptr=512`,
+  `IH drained traps=16 msis=8 rptr=256 wptr=256`,
+  `IH traps=16 source=181 ring=0 ack=ok msi=off`, clean GART teardown and
+  recovery BACO POST.
+- `compute` (5/5): Pass 1 `vram` (`words=16384 groups=256 seed=0x13579bdf
+  sdma=ok mismatches=0`), Pass 2 `gart` (`words=16128 groups=252
+  seed=0x2468ace1 guards=ok mismatches=0`),
+  `IH drained traps=4 msis=2 rptr=64 wptr=64`,
+  `IH traps=4 source=181 ring=0 ack=ok msi=off`, clean GART teardown and
+  recovery BACO POST.
+- `irq` regression (1/1): Stage 4 SDMA0 71-trap `source=224` run passed
+  unchanged.
+- After all 16 boots, the Debian 13 reference guest reported `8589934592`
+  bytes of VRAM and rendered the RadeonSI magenta pixel
+  (`[255, 0, 255, 255]`). The host individual PCI reset warning remained
+  present.
+
+### Reproduce Stage 5 checks
+
+```sh
+cargo test -p host-tests
+cargo miri test -p host-tests -- amdgpu
+cargo kani --manifest-path sources/kernel/Cargo.toml -p kani-mapping \
+    --harness pm4_ring_span_and_dispatch_bounds_never_overflow
+make smp-test KVM=false
+make firmware-test KVM=false
+python3 -m unittest -v scripts/test_polaris.py
+```
