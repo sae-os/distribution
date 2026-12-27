@@ -5,6 +5,16 @@
   deps,
 }:
 let
+  polaris = builtins.fromJSON (builtins.readFile ../configs/polaris10.json);
+  stage = name: sha256:
+    let
+      file = pkgs.fetchurl {
+        url = "https://kernel.googlesource.com/pub/scm/linux/kernel/git/firmware/linux-firmware.git/+/${polaris.revision}/${name}?format=TEXT";
+        inherit sha256;
+        name = baseNameOf name;
+        postFetch = "base64 -d < $out > decoded && mv decoded $out";
+      };
+    in "install -Dm644 ${file} target/polaris/${name}";
   build =
     firmware:
     toolchain.rustPlatform.buildRustPackage {
@@ -18,7 +28,7 @@ let
         pkgs.binutils
         pkgs.python3
       ]
-      ++ pkgs.lib.optionals (firmware == "iso") deps.isoTools;
+      ++ pkgs.lib.optionals (builtins.elem firmware [ "iso" "polaris-iso" ]) deps.isoTools;
       dontFixup = true;
       doCheck = false;
       auditable = false;
@@ -41,7 +51,13 @@ let
       installPhase = ''
         runHook preInstall
         ${
-          if firmware == "iso" then
+          if firmware == "polaris-iso" then
+            ''
+              ${pkgs.lib.concatStringsSep "\n" (pkgs.lib.mapAttrsToList stage polaris.files)}
+              make polaris-iso FIRMWARE_OFFLINE=1
+              install -Dm644 target/polaris/saeos.iso "$out/saeos.iso"
+            ''
+          else if firmware == "iso" then
             ''
               make iso
               install -Dm644 target/saeos.iso "$out/saeos.iso"
@@ -63,6 +79,7 @@ let
 in
 firmwareImages
 // {
+  polaris-iso = build "polaris-iso";
   iso = build "iso";
   default = firmwareImages.${defaults.boot.firmware};
 }

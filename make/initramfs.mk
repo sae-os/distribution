@@ -28,3 +28,13 @@ initramfs-gnu: userspace dynamic-sdk coreutils-port gnu-utils-port doas-port pro
 initramfs-dev-gnu: initramfs-dev coreutils-port gnu-utils-port doas-port procps-port
 	python3 scripts/gnu-coreutils-image.py --dev -o target/dev-gnu-image.toml
 	$(MKINITRAMFS) build target/dev-gnu-image.toml -o $(DEV_INITRAMFS_GNU_IMAGE)
+
+.PHONY: polaris-firmware polaris-initramfs polaris-iso
+polaris-firmware:
+	python3 scripts/polaris-firmware.py
+
+polaris-initramfs: polaris-firmware userspace
+	$(MKINITRAMFS) build initramfs.toml --add-manifest target/polaris/overlay.toml -o target/polaris/initramfs.cpio
+
+polaris-iso: bios uefi polaris-initramfs
+	CMDLINE='$(CMDLINE)' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) target/polaris/initramfs.cpio target/polaris/saeos.iso
