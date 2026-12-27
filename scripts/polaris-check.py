@@ -6,15 +6,23 @@ import re
 
 DIAGNOSTICS = ("BIF fuse revision", "SRBM VMC", "GRBM GUI", "SDMA idle",
                "SRBM UVD", "DCE CRTC")
+VBIOS_REPORTS = ("amdgpu: VBIOS ", "amdgpu: ATOM BIOS pn=",
+                 "amdgpu: ATOM tables ", "amdgpu: FirmwareInfo ",
+                 "amdgpu: VRAM_Info ")
 
 
 def check(text, mode, mib=8192):
     boot, marker, listing = text.partition("lspci -kv")
     if not marker or text.count("cmdline:") != 1:
         raise ValueError("expected one boot and a final lspci -kv listing")
-    expected = "probe" if mode == "probe" else "discover"
     cmdline = boot.split("cmdline:", 1)[1].splitlines()[0].split()
-    if [arg for arg in cmdline if arg.startswith("saeos.amdgpu=")] != [f"saeos.amdgpu={expected}"]:
+    modes = [arg for arg in cmdline if arg.startswith("saeos.amdgpu=")]
+    if mode == "missing":
+        if len(modes) != 1 or modes[0] not in ("saeos.amdgpu=discover",
+                                               "saeos.amdgpu=vbios",
+                                               "saeos.amdgpu=post"):
+            raise ValueError("wrong boot mode")
+    elif modes != [f"saeos.amdgpu={mode}"]:
         raise ValueError("wrong boot mode")
     gpu = re.findall(r"^([\da-f]{2}:[\da-f]{2})\.0 1002:67df (.*)$", listing, re.M)
     if len(gpu) != 1:
@@ -40,8 +48,8 @@ def check(text, mode, mib=8192):
     expected_size = f"amdgpu: {slot}.0 CONFIG_MEMSIZE reports {mib} MiB VRAM"
     reports = [expected_size]
     reports.extend(f"amdgpu: {label}" for label in DIAGNOSTICS)
-    if mode == "discover":
-        if boot.count("CONFIG_MEMSIZE") != 1:
+    if mode in ("discover", "vbios", "post"):
+        if mode != "post" and boot.count("CONFIG_MEMSIZE") != 1:
             raise ValueError("expected one capacity sample")
         for report in reports:
             if boot.count(report) != 1:
@@ -49,10 +57,42 @@ def check(text, mode, mib=8192):
     elif "CONFIG_MEMSIZE" in boot or any(report in boot for report in reports[1:]):
         raise ValueError("unexpected register report")
 
+    if mode in ("vbios", "post"):
+        for report in VBIOS_REPORTS:
+            if boot.count(report) != 1:
+                raise ValueError(f"expected exactly one {report}")
+    elif any(report in boot for report in VBIOS_REPORTS):
+        raise ValueError("unexpected VBIOS report")
+
+    post_markers = (
+        f"amdgpu: {slot}.0 AtomVM ready",
+        f"amdgpu: {slot}.0 ASIC_Init POST complete",
+    )
+    reset_markers = (
+        f"amdgpu: {slot}.0 BACO reset complete",
+        f"amdgpu: {slot}.0 PCI CONFIG reset complete",
+    )
+    if mode == "post":
+        for marker_line in post_markers:
+            if boot.count(marker_line) != 1:
+                raise ValueError(f"expected exactly one {marker_line}")
+        if sum(boot.count(m) for m in reset_markers) != 1:
+            raise ValueError(f"expected exactly one reset completion marker for {slot}.0")
+        if not re.search(
+            rf"amdgpu: {re.escape(slot)}\.0 ASIC_Init POST complete \(.*BIOS_SCRATCH_7=0x[0-9a-fA-F]+, bm=0\)",
+            boot,
+        ):
+            raise ValueError("missing verified POST completion telemetry with bm=0")
+        match = re.search(r"BIOS_SCRATCH_7=(0x[0-9a-fA-F]+), bm=0\)", boot)
+        if not match or (int(match.group(1), 16) & 0x200) == 0:
+            raise ValueError("ASIC_Init complete bit not set in BIOS_SCRATCH_7")
+    elif any(marker_line in boot for marker_line in post_markers + reset_markers):
+        raise ValueError("unexpected POST report")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("discover", "probe", "missing"))
+    parser.add_argument("mode", choices=("discover", "probe", "vbios", "post", "missing"))
     parser.add_argument("capture", type=Path)
     parser.add_argument("--mib", type=int, choices=(4096, 8192), default=8192)
     args = parser.parse_args()

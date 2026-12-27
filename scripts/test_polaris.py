@@ -54,6 +54,50 @@ saeos:/home/sae$ lspci -kv
             check(missing, "missing")
         check(missing.replace("driver found: amdgpu", "no driver"), "missing")
 
+    def test_vbios_and_post(self):
+        vbios_lines = (
+            "amdgpu: VBIOS 59904 bytes from ACPI VFCT (ATOM rev 1.1, BIOS_SCRATCH_7=0x200, posted=true)\n"
+            "amdgpu: ATOM BIOS pn='113-EXT800156-L02' ver='015.050.002.001.800156' date='2022/03/14 22:30' msg='D00033'\n"
+            "amdgpu: ATOM tables cmd=62/81 data=21/35 iio=true\n"
+            "amdgpu: FirmwareInfo v2.2 rev=0xf320201 sclk=300000 kHz mclk=400000 kHz ref=100000/100000 kHz vddc=900 mV\n"
+            "amdgpu: VRAM_Info v2.2 modules=1 SK Hynix GDDR5 8192 MiB pn='H5GC8H24AJR'\n"
+        )
+        split = self.capture.index("amdgpu: 02:00.0 discovery complete")
+        vbios = (
+            self.capture[:split].replace("amdgpu=discover", "amdgpu=vbios")
+            + vbios_lines
+            + self.capture[split:]
+        )
+        check(vbios, "vbios")
+        for key in ("VBIOS ", "ATOM BIOS pn=", "FirmwareInfo ", "VRAM_Info "):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check(vbios.replace(key, "absent "), "vbios")
+        with self.assertRaises(ValueError):
+            check(vbios.replace("amdgpu=vbios", "amdgpu=discover"), "discover")
+
+        post_lines = (
+            "amdgpu: 02:00.0 AtomVM ready (iio=6 methods, scratch=32768 bytes)\n"
+            "amdgpu: 02:00.0 BACO reset complete (BIOS_SCRATCH_7=0x0, CONFIG_MEMSIZE=0x2000)\n"
+            "amdgpu: 02:00.0 ASIC_Init POST complete (tables=152, depth=5, ops=36664, reads=13318, writes=1369, iio=42/61, delay=3914us, BIOS_SCRATCH_7=0x200, bm=0)\n"
+        )
+        post = (
+            self.capture[:split].replace("amdgpu=discover", "amdgpu=post")
+            + vbios_lines
+            + post_lines
+            + self.capture[split:]
+        )
+        check(post, "post")
+        check(post.replace("BACO reset complete", "PCI CONFIG reset complete"), "post")
+        for bad in (
+            post.replace("bm=0)", "bm=1)"),
+            post.replace("BIOS_SCRATCH_7=0x200, bm=0)", "BIOS_SCRATCH_7=0x0, bm=0)"),
+            post.replace("BACO reset complete", "reset skipped"),
+        ):
+            with self.assertRaises(ValueError):
+                check(bad, "post")
+        with self.assertRaises(ValueError):
+            check(post.replace("amdgpu=post", "amdgpu=vbios"), "vbios")
+
 
 class FirmwareTests(unittest.TestCase):
     def test_bad_cache(self):
