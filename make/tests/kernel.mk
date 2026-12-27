@@ -122,3 +122,12 @@ mm-guard-test: initramfs-test
 	QEMU_TEST_SYMBOLS="guard_test_task::recurse" QEMU_TEST_EXPECT="KERNEL STACK OVERFLOW in task 'guard-test'" $(QEMU_TEST) $(BIOS_TEST_IMAGE) -m $(TEST_MEM)
 	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),mm-guard-test'
 	QEMU_TEST_SYMBOLS="guard_test_task::recurse" QEMU_TEST_EXPECT="KERNEL STACK OVERFLOW in task 'guard-test'" $(QEMU_TEST) $(UEFI_TEST_IMAGE) -m $(TEST_MEM)
+
+.PHONY: firmware-test
+firmware-test: userspace
+	printf saeos-fw-test > target/firmware-test.bin
+	$(MKINITRAMFS) build initramfs.toml --add-manifest scripts/firmware-test.toml -o target/firmware-test.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),firmware-test'
+	INITRAMFS=target/firmware-test.cpio QEMU_TEST_EXPECT='firmware: deferred fixture PASS' ./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 512M
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),firmware-test'
+	INITRAMFS=target/firmware-test.cpio QEMU_TEST_EXPECT='firmware: deferred fixture PASS' ./scripts/run-qemu-test.sh $(UEFI_TEST_IMAGE) -m 512M

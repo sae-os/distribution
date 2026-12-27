@@ -19,6 +19,7 @@ help:
 	@echo "  prep-sshd sets the SaeOS development password; run SSHD=true starts QEMU with host SSH"
 	@echo "  iso: target/saeos.iso for BIOS and UEFI, CD or USB stick (CMDLINE built in)"
 	@echo "  polaris-firmware polaris-initramfs polaris-iso (FIRMWARE_OFFLINE=1 for cached builds)"
+	@echo "  firmware-test (early loading and deferred callbacks, BIOS and UEFI)"
 	@echo "  lab-build lab-deploy lab-run lab-serial lab-status lab-stop (see docs/polaris.md)"
 	@echo "  netboot netboot-serve netboot-test (PXE with BOOT_TYPE=bios|uefi, optional IS_DEV=y, GNU_CORE_UTILS=y and UEFI SWAY=y)"
 	@echo "  menuconfig defconfig randconfig [KCONFIG_SEED=0xDEADBEEF] tinyconfig olddefconfig savedefconfig"

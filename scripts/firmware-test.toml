@@ -1,0 +1,4 @@
+[[file]]
+source = "../target/firmware-test.bin"
+target = "/lib/firmware/test/early.bin"
+mode = 0o644
