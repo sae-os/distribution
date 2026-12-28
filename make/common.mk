@@ -63,4 +63,4 @@ DEBUG_INITRAMFS = $(if $(DEBUG_SSH),ssh-dev-image,$(INITRAMFS_TARGET))
 .PHONY: netboot netboot-serve netboot-test
 .PHONY: fb-multi-test modeset-test gpu-modeset-test virtio-gpu-virgl-test
 .PHONY: authors
-.PHONY: headers_check headers_install clean distclean mrproper fmt-check clippy host-test kani kani-mapping kani-buddy verus-check lean-check verify mm-test miri mm-stress mm-stress-uefi mm-guard-test fault-test panic-lock-test boot-test iommu-test vfio-test smp-test smp-stress user-test sound-test fb-test virtio-gpu-test badapple-test badapple-data iso iso-test test help
+.PHONY: headers_check headers_install clean distclean mrproper fmt-check clippy host-test kani kani-mapping kani-buddy kani-scanout verus-check lean-check verify mm-test miri mm-stress mm-stress-uefi mm-guard-test fault-test panic-lock-test boot-test iommu-test vfio-test smp-test smp-stress user-test sound-test fb-test virtio-gpu-test badapple-test badapple-data iso iso-test test help

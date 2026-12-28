@@ -1,4 +1,5 @@
 host-test:
+	python3 scripts/test_polaris.py LabTests DiscoveryTests
 	python3 scripts/test_ssh_probe.py
 	python3 -m unittest scripts/test_process_bench.py
 	python3 scripts/crypto-extra-vectors.py --check
@@ -18,7 +19,7 @@ VERIFY_SCOPE = systemd-run --user --scope --quiet \
 	--property="MemoryMax=$(VERIFY_MEMORY_MAX)" --property=MemorySwapMax=0 --
 endif
 
-kani kani-mapping kani-buddy lean-check verus-check verify:
+kani kani-mapping kani-buddy kani-scanout lean-check verus-check verify:
 	$(VERIFY_SCOPE) sh ./scripts/run-verification.sh $@
 
 # The host tests under Miri, which checks for undefined behaviour the

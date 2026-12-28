@@ -63,6 +63,7 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/kernel/src/drivers/gpu/amdgpu/
+F:	sources/kernel/kani-scanout/
 F:	configs/polaris10.json
 F:	docs/polaris.md
 F:	scripts/polaris-check.py

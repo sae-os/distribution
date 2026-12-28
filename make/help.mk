@@ -27,6 +27,7 @@ help:
 	@echo "  fb-multi-test modeset-test gpu-modeset-test virtio-gpu-virgl-test (the VirGL test needs a QEMU OpenGL display backend)"
 	@echo "  compositor-test gpu-topology-test (the topology test needs a QEMU D-Bus display backend)"
 	@echo "  kani-mapping kani-buddy (bounded Kani checks of production MM code)"
+	@echo "  kani-scanout (Polaris display memory and transfer bounds)"
 	@echo "  verify (Kani + Lean + Verus, 8 GiB cap; override with VERIFY_MEMORY_MAX)"
 	@echo "  fmt-check clippy"
 	@echo "  authors (regenerate AUTHORS from Git history)"

@@ -811,3 +811,72 @@ background-only captures. Pipeline counters showed three VS invocations,
 one primitive and no PS invocations. Explicit context initialization
 fixed the missing coverage. The readback-only streak used the earlier
 image. All actual draw streaks used the corrected graphics setup.
+
+## Stage 7 HDMI diagnostics
+
+Use the dedicated diskless VFIO profile above with host graphics on the
+iGPU. Connect the monitor before boot. Only the hotplug diagnostic asks
+for cable changes. These opt-in tests leave the serial console available
+and turn the display off before returning the card. They provide no
+desktop, HDMI audio, DisplayPort or bare-metal qualification.
+
+| Mode | Evidence |
+| --- | --- |
+| `hdmi-ddc` | Resolve the AtomBIOS route, sense HPD, compare two full EDID reads and select a progressive RGB mode with bus mastering off. |
+| `hdmi-scanout` | Stage two linear XRGB8888 surfaces using SDMA and check samples and guards with the output off. |
+| `hdmi-light` | Enable CRTC0, DIG and the transmitter together, check frame progress and hold a test card for six seconds. |
+| `hdmi-flip` | Require at least 120 synchronous flips with vblank and page-flip interrupts. |
+| `hdmi-render` | Draw RGB and two textured triangles with the Stage 6 shader bundle, read them back and composite them on the display. |
+| `hdmi-hotplug` | Cancel an in-flight flip, tear down the first link, read EDID again and present the cached scene on a new link in the same boot. |
+
+CRTC timing and physical output are tested together in `hdmi-light`.
+The scanout-only test checks memory staging. At 1280x720 the pitch is
+1280 pixels or 5120 bytes. Each surface occupies 3,686,400 bytes. The
+planner starts outside the 256 MiB CPU aperture, checks the firmware
+reservations and places a guard page before, between and after the two
+surfaces. DCE receives the high address before the triggering low write.
+
+### Running a test
+
+Use the lab environment from the VFIO setup and the cached firmware.
+Select the mode at build time so the image includes the required assets.
+Only render and hotplug need the draw bundle among the HDMI modes.
+
+```sh
+mode=hdmi-hotplug
+make polaris-iso FIRMWARE_OFFLINE=1 FEATURES="$(cargo run --quiet -p ratconf -- features),amdgpu" \
+    CMDLINE="loglevel=info saeos.amdgpu=$mode"
+sha256sum target/polaris/saeos.iso
+python3 scripts/lab.py --attended run target/polaris/saeos.iso
+python3 scripts/lab.py stop
+python3 scripts/polaris-check.py "$mode" capture.serial --gpu-only
+```
+
+Replace `capture.serial` with the serial path printed for that boot.
+Omit `--attended` for unattended modes. The attended boot deadline is
+180 seconds. Wait for UNPLUG, disconnect only the external HDMI cable,
+then wait for REPLUG before reconnecting once. Each cue allows 45 seconds.
+Expect a changed marker and about five seconds of resumed output at
+60 Hz. Record what the monitor actually showed separately from the log.
+A successful serial check alone cannot confirm a visible picture.
+
+Count five consecutive successful SaeOS and Debian handoffs on one
+image per mode. Start a new streak on failure or image change. For each
+pair retain the image digest, serial capture, host journal cursor and
+both VFIO reset records. Require a clean DMA shutdown, Debian reporting
+8 GiB and the expected RadeonSI pixel, both guests stopped, bus mastering
+off and no pending PCI transactions. Stop on failure and verify recovery
+before retesting. Repeat triangle-irq, compute and irq once each.
+
+### Offline checks
+
+```sh
+python3 scripts/test_polaris.py LabTests DiscoveryTests
+cargo test -p host-tests amdgpu_
+cargo miri test -p host-tests amdgpu_
+make kani-scanout
+```
+
+The synthetic tests run without lab access. Native host tests also use a
+local board capture at `target/stage7/a1/vbios.rom` when present. Keep
+firmware, monitor identifiers and raw captures out of the patch series.

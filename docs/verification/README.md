@@ -5,6 +5,7 @@ explicit models.
 
 | Check | Coverage | Scope |
 | --- | --- | --- |
+| `kani-scanout` | Polaris scanout allocation, 40-bit surface addresses and bounded SDMA chunks. | Symbolic layout and address inputs, bounded transfer iteration. |
 | `kani` | Production sound-ring Rust. | Harness preconditions and unwind bounds. |
 | `kani-mapping` | The production `range_chunks` iterator used by boot validation and page-table installation. | All aligned single steps below the four-level limit, complete symbolic walks of at most 8 KiB, fixed large-page cases, and boot frame rounding. |
 | `kani-buddy` | Production `BuddyLists` using an array-backed `FrameStore` and an independent ownership bitmap. | An initially free 16-frame DMA32 arena. A single request covers symbolic orders 0–4. Separate sequences cover reuse of one of two live blocks and coalescing after a split. |
@@ -19,6 +20,7 @@ Run a tool independently:
 make kani
 make kani-mapping
 make kani-buddy
+make kani-scanout
 make verus-check
 make lean-check
 ```
