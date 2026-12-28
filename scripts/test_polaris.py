@@ -1,6 +1,11 @@
 """Offline checks for firmware packaging and Polaris serial captures."""
 from pathlib import Path
+from itertools import groupby
 import hashlib
+if __package__:
+    from . import polaris_frames as frames
+else:
+    import polaris_frames as frames
 import json
 import runpy
 import tempfile
@@ -188,6 +193,31 @@ saeos:/home/sae$ lspci -kv
                     check(bad, mode, gpu_only=True)
 
         gfx_ring = "amdgpu: GFX0 ring scratch=0xdeadbeef marker=0x5ae50000 fence=2 rptr=512 bm=1\n"
+        for mode, kinds in frames.MODES.items():
+            work = gfx_ring
+            if mode == "rt-copy":
+                work += "amdgpu: rt-copy bytes=49152 guards=ok mismatches=0\n"
+            else:
+                work += "amdgpu: GB_TILE_MODE8=0x304\namdgpu: no-draw control=ok\n"
+                if mode == "triangle-irq":
+                    work += "amdgpu: IH vector=65 remapped=1 target=1\n"
+                for i, kind in enumerate(kinds):
+                    k = {"solid": 0, "rgb": 1, "tex0": 2, "tex1": 2}[kind]
+                    work += (f"amdgpu: draw frame={i} kind={k} fence={8+i} "
+                             f"rptr={(8+i)*256%1024} guards=ok\n")
+                if mode == "triangle-irq":
+                    work += ("amdgpu: IH drained traps=16 msis=8 rptr=256 wptr=256\n"
+                             "amdgpu: IH traps=16 source=181 ring=0 ack=ok msi=off\n")
+            payload = "".join(DrawTests.encode(DrawTests.fixture(k), i) + "\n"
+                              for i, k in enumerate(kinds))
+            report = loaded.replace("amdgpu=ucode", f"amdgpu={mode}").replace(
+                reset, table + work + stopped + payload + reset)
+            check(report, mode, gpu_only=True)
+            for bad in (report.replace("guards=ok", "guards=bad"),
+                        report.replace("S6 end 0", "S6 end 1"),
+                        report.replace("faults=0", "faults=1"), report.replace(reset, "")):
+                with self.subTest(mode=mode), self.assertRaises(ValueError):
+                    check(bad, mode, gpu_only=True)
         gfx_irq = (gfx_ring
                    + "amdgpu: IH vector=65 remapped=1 target=1\n"
                    + "amdgpu: GFX0 irq wrap=ok submissions=8 fence=10 rptr=512\n"
@@ -255,6 +285,66 @@ class FirmwareTests(unittest.TestCase):
                     found[key] = hashlib.sha256(data[offset:offset + length]).hexdigest()
                 offset = (offset + length + 3) & ~3
             self.assertEqual(found, files)
+
+
+
+class DrawTests(unittest.TestCase):
+    """Fixtures stay in memory. Only lab captures are published as evidence."""
+
+    @staticmethod
+    def fixture(kind):
+        return b"".join(frames.expected(kind, x, y)[0] for y in range(96) for x in range(128))
+
+    @staticmethod
+    def encode(data, index=0):
+        lines = [f"S6 begin {index} 128 96 512 rgba8 49152"]
+        for y in range(96):
+            row = data[512*y:512*y+512]
+            pixels = (row[i:i+4] for i in range(0, 512, 4))
+            runs = "".join(f"{len(list(group)):02x}{color.hex()}" for color, group in groupby(pixels))
+            lines.append(f"S6 row {index} {y} {runs}")
+        lines.append(f"S6 end {index} " + hashlib.sha256(data).hexdigest())
+        return "\n".join(lines)
+
+    def test_transport(self):
+        for mode, kinds in frames.MODES.items():
+            data = [self.fixture(kind) for kind in kinds]
+            boot = "\n".join(self.encode(frame, i) for i, frame in enumerate(data))
+            self.assertEqual([b for _, _, b in frames.frames(mode, boot)], data)
+        with tempfile.TemporaryDirectory() as tmp:
+            capture = Path(tmp) / "fixture.serial"
+            capture.write_text(self.encode(self.fixture("rgb")))
+            frames.save("triangle-rgb", capture)
+            self.assertEqual((Path(tmp) / "fixture-0-rgb.rgba").read_bytes(), self.fixture("rgb"))
+
+    def test_bad_rows(self):
+        text = self.encode(self.fixture("solid"))
+        for bad in [text[:-1], text+text, text.replace("0 1 ", "0 0 ", 1),
+                    text.replace("row 0 0 80", "row 0 0 00"),
+                    text.replace("row 0 0 80", "row 0 0 ff"),
+                    text.replace("row 0 0 ", "row 1 0 "), text.replace("512", "513", 1)]:
+            with self.assertRaises(ValueError):
+                list(frames.frames("triangle", bad))
+
+    def test_oracle(self):
+        for kind in ("copy", "solid", "rgb", "tex0", "tex1"):
+            frame = self.fixture(kind)
+            self.assertEqual(frames.verify(frame, kind), 0)
+        rgb = self.fixture("rgb")
+        self.assertEqual(rgb[:4], bytes((12, 20, 36, 255)))
+        self.assertEqual(sum(rgb[i] != 12 or rgb[i+1] != 20 or rgb[i+2] != 36
+                             for i in range(0, len(rgb), 4)), 3132)
+        for bad in (rgb[4:], rgb[512:]+rgb[:512], rgb[::-1],
+                    b"".join(rgb[i:i+512] for i in range(len(rgb)-512, -1, -512)),
+                    self.fixture("solid"), self.fixture("tex0")):
+            with self.assertRaises(ValueError):
+                frames.verify(bad, "rgb")
+        with self.assertRaises(ValueError):
+            frames.verify(self.fixture("tex0"), "tex1")
+
+    def test_archive_exclusion(self):
+        path = b"lib/firmware/saeos/polaris/draw.bin"
+        self.assertNotIn(path, Path("target/initramfs.cpio").read_bytes())
 
 
 if __name__ == "__main__":

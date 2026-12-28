@@ -68,6 +68,9 @@ F:	docs/polaris.md
 F:	scripts/polaris-check.py
 F:	scripts/polaris-firmware.py
 F:	scripts/polaris-render.py
+F:	scripts/polaris-shaders.py
+F:	scripts/polaris_frames.py
+F:	shaders/polaris/
 F:	scripts/test_polaris.py
 
 APIC AND IOAPIC

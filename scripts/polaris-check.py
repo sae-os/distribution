@@ -11,7 +11,8 @@ VBIOS_REPORTS = ("amdgpu: VBIOS ", "amdgpu: ATOM BIOS pn=",
                  "amdgpu: VRAM_Info ")
 
 
-GFX = ("gfx-ring", "gfx-irq", "compute")
+DRAW = ("rt-copy", "triangle", "triangle-rgb", "triangle-texture", "triangle-irq")
+GFX = ("gfx-ring", "gfx-irq", "compute", *DRAW)
 ADVANCED = ("gart", "ring", "copy", "irq", *GFX)
 FIRMWARE = ("ucode", *ADVANCED)
 WRITES = ("scratch", *FIRMWARE)
@@ -221,7 +222,11 @@ def check(text, mode, mib=8192, *, gpu_only=False):
     elif "amdgpu: GFX0 " in boot:
         raise ValueError("unexpected GFX0 execution")
 
-    if mode == "irq":
+    if mode in DRAW:
+        import runpy
+        checker = runpy.run_path(str(Path(__file__).with_name("polaris_frames.py")))
+        checker["check_draw"](mode, boot, prefix, gfx_ring)
+    elif mode == "irq":
         vector = re.findall(r"amdgpu: IH vector=(\d+) remapped=1 target=1", boot)
         drained = "amdgpu: IH drained traps=71 rptr=1136 wptr=1136"
         ack = "amdgpu: IH traps=71 source=224 ring=0 ack=ok msi=off"
@@ -273,6 +278,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         check(args.capture.read_text(errors="replace"), args.mode, args.mib, gpu_only=args.gpu_only)
+        if args.mode in DRAW:
+            from polaris_frames import save
+            save(args.mode, args.capture)
     except ValueError as error:
         parser.exit(1, f"{args.capture}: {error}\n")
     print(f"PASS {args.mode} {args.capture}")

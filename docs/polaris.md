@@ -694,3 +694,120 @@ make smp-test KVM=false
 make firmware-test KVM=false
 python3 -m unittest -v scripts/test_polaris.py
 ```
+
+## Stage 6 offscreen graphics diagnostics
+
+These modes use the Stage 5 RX 570
+profile, private VRAM and strict device translation. They leave display
+scanout alone. Select one mode with `saeos.amdgpu=` in the ISO command
+line. The normal image and Stage 4/5 images omit the graphics bundle.
+
+| Mode | Expected result per boot |
+|---|---|
+| `rt-copy` | SDMA0 returns all 49,152 bytes of a nonuniform pattern |
+| `triangle` | One solid magenta triangle after a no-draw control |
+| `triangle-rgb` | Three interpolated color channels |
+| `triangle-texture` | Two draws sampling different images at the same address |
+| `triangle-irq` | Eight alternating draws, two CP ring wraps and eight interrupt completions |
+
+### External assets and ABI
+
+Run `make polaris-shaders` with LLVM 23.1.7 (AMDGPU target, llc,
+llvm-readobj, llvm-objcopy and llvm-objdump). The distribution compiles
+the IR under `shaders/polaris/` for amdgcn-amd-unknown, gfx803. This
+triple avoids the two implicit Mesa ABI SGPRs. Review the .asm files in
+`target/polaris/draw/`. Reject relocations, scratch, unexpected memory
+operations or changes to the graphics ABI when updating both digest pins.
+
+The 1,596-byte little-endian bundle begins with S6PM, version 1, target
+803 and three stages. Each stage stores a 32-bit length and a 256-byte
+zero-padded code slot in VS, color PS, sampler PS order. Three sets of
+three 32-byte vertex records follow, then two tightly packed 8x8 RGBA8
+textures. The build and kernel independently pin the entire file. The
+firmware service loads `saeos/polaris/draw.bin` before queue setup.
+There is no fallback program. The kernel constructs all GPU addresses.
+
+- VS uses s[0:1] for the vertex base and v0 for the vertex ID. Three
+  non-indexed vertices produce POS0 and PARAM0. Clip W is one.
+- PS receives center IJ in v[0:1] and the primitive mask in s12.
+  PARAM0 carries color or UV. The texture variant uses s[0:7] for the
+  image, s[8:11] for the sampler and image_sample_lz. Both export
+  compressed FP16_ABGR to MRT0. Each stage has 8 VGPRs and 24 SGPRs.
+- No new host mappings. Offsets below are bytes from the 244 MiB
+  reservation. SMU staging begins separately at 248 MiB.
+
+| Offset | Ownership |
+|---|---|
+| 0x50000, 0x51000, 0x52000 | One zero-filled 4 KiB page per shader |
+| 0x54000 | Three 32-byte records for the current draw |
+| 0x60000 | Eight texture rows at 256-byte pitch, 256-byte guards |
+| 0x80000 | 128x96 RGBA8 target at 512-byte pitch, 256-byte guards |
+
+### Submission and verification
+
+Register offsets in draw.rs are dwords. Mesa 25.0.7 sources:
+`src/amd/registers/gfx8.json` (field positions and enumerations),
+`src/amd/addrlib/inc/addrtypes.h` (linear aligned index 8),
+`src/amd/common/ac_cmdbuf.c` (GFX8 setup) and RadeonSI
+`si_state_draw.cpp` and `si_build_pm4.h` (index 1 on IA_MULTI_VGT_PARAM
+and VGT_PRIMITIVE_TYPE). See Linux v6.12 gfx_v8_0.c for the existing
+ring and double EOP sequence. Program GB_TILE_MODE8 to 0x304 with CP
+halted, then verify it. Initialize the seven context ranges from Linux
+v6.12 clearstate_vi.h in five polled batches (fences 3 through 7) before
+arming interrupts. Preserve the board-specific raster configuration.
+
+The driver writes complete context state for CB0, viewport, scissors,
+SPI, PA and VGT. Single sample, no compression, depth, blending or
+streamout. CB base is expressed in 256-byte units, pitch in groups of
+eight pixels minus one, slice in groups of 64 minus one. The sampler
+uses normalized coordinates, nearest filtering and clamp-to-edge.
+Publish uploads with HDP sync, invalidate shader and texture caches,
+submit a triangle list and wait for the EOP fence and idle before SDMA
+readback. Including both EOPs, the color and textured streams use 179
+and 193 dwords respectively, each padded to 256 of 1,024 ring dwords.
+
+Only after DMA shutdown does the kernel export the saved rows. Each
+serial run contains an 8-bit repeat count and the exact RGBA bytes.
+The checker requires 96 ordered rows per frame, 128 pixels per row,
+a matching SHA-256 and a complete recovery trace. Pillow is needed
+for PNG export and the lossless round-trip test.
+
+The independent reference uses pixel centers and integer edge tests.
+The vertices (16,12), (112,27), (40,81) cover 3,132 pixels with no
+edge ties. Texture boundaries lie on integer coordinates. The closest
+center is half a pixel away. Background, solid color, alpha and texture
+codes must match exactly. Interpolated RGB permits one UNORM8 step
+for FP16 conversion and quantization. Reject any larger deviation.
+
+```sh
+make polaris-iso FIRMWARE_OFFLINE=1 FEATURES="$(target/debug/ratconf features),amdgpu" \
+    CMDLINE="loglevel=info saeos.amdgpu=triangle-texture"
+python3 scripts/polaris-check.py triangle-texture capture.serial --gpu-only
+python3 -m unittest scripts/test_polaris.py
+```
+
+Use the existing graphics-only lab profile without emulated HDA. Require
+five consecutive paired VFIO handoffs per new mode on a fixed image,
+then one compute and one SDMA IRQ regression. Keep failed captures
+separate. A CPU fixture, successful build or reference guest render
+does not qualify a SaeOS draw.
+
+### Stage 6 VFIO results, 28 December 2026
+
+All five modes passed five consecutive paired handoffs each. The compute
+and SDMA IRQ regressions each passed once. Debian 13 reported 8 GiB and
+rendered the expected RadeonSI pixel after all 27 qualifying boots.
+The individual PCI reset warning persists. The host logged group resets
+of both functions. This qualification covers the VFIO profile only.
+
+The 60 drawn frames included five solid, 25 RGB and 30 textured frames.
+Solid and texture bytes matched exactly. RGB differed by at most one
+UNORM8 step. Each interrupt boot completed fences 8 through 15 with
+16 source-181 vectors and eight MSI deliveries. All five patterned
+SDMA captures matched byte for byte.
+
+Excluded attempts included a POST tile entry of 0x05802424 and two
+background-only captures. Pipeline counters showed three VS invocations,
+one primitive and no PS invocations. Explicit context initialization
+fixed the missing coverage. The readback-only streak used the earlier
+image. All actual draw streaks used the corrected graphics setup.
