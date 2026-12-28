@@ -33,8 +33,18 @@ initramfs-dev-gnu: initramfs-dev coreutils-port gnu-utils-port doas-port procps-
 polaris-firmware:
 	python3 scripts/polaris-firmware.py
 
+.PHONY: polaris-shaders
+polaris-shaders:
+	python3 scripts/polaris-shaders.py target/polaris/draw
+
+POLARIS_DRAW_MODES := rt-copy triangle triangle-rgb triangle-texture triangle-irq
+ifneq ($(filter $(addprefix saeos.amdgpu=,$(POLARIS_DRAW_MODES)),$(CMDLINE)),)
+polaris-initramfs: polaris-shaders
+POLARIS_DRAW = --add-manifest target/polaris/draw/assets.toml
+endif
+
 polaris-initramfs: polaris-firmware userspace
-	$(MKINITRAMFS) build initramfs.toml --add-manifest target/polaris/overlay.toml -o target/polaris/initramfs.cpio
+	$(MKINITRAMFS) build initramfs.toml --add-manifest target/polaris/overlay.toml $(POLARIS_DRAW) -o target/polaris/initramfs.cpio
 
 polaris-iso: bios uefi polaris-initramfs
 	CMDLINE='$(CMDLINE)' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) target/polaris/initramfs.cpio target/polaris/saeos.iso

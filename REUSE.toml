@@ -29,6 +29,7 @@ path = [
     "runtime.toml",
     "rustfmt.toml",
     "scripts/**",
+    "shaders/**",
     "tools/**",
     "userspace/**",
 ]
