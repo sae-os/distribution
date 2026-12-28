@@ -5,21 +5,200 @@ import re
 
 
 DIAGNOSTICS = ("BIF fuse revision", "SRBM VMC", "GRBM GUI", "SDMA idle",
-               "SRBM UVD", "DCE CRTC")
+               "SRBM UVD", "DCE CRTC master enables")
 VBIOS_REPORTS = ("amdgpu: VBIOS ", "amdgpu: ATOM BIOS pn=",
                  "amdgpu: ATOM tables ", "amdgpu: FirmwareInfo ",
                  "amdgpu: VRAM_Info ")
 
 
+HDMI_DDC = ("hdmi-ddc",)
+HDMI_DMA = ("hdmi-scanout", "hdmi-light", "hdmi-flip", "hdmi-render", "hdmi-hotplug")
+HDMI_GFX = ("hdmi-render", "hdmi-hotplug")
 DRAW = ("rt-copy", "triangle", "triangle-rgb", "triangle-texture", "triangle-irq")
 GFX = ("gfx-ring", "gfx-irq", "compute", *DRAW)
-ADVANCED = ("gart", "ring", "copy", "irq", *GFX)
+ADVANCED = ("gart", "ring", "copy", "irq", *GFX, *HDMI_DMA)
 FIRMWARE = ("ucode", *ADVANCED)
-WRITES = ("scratch", *FIRMWARE)
+WRITES = ("scratch", *HDMI_DDC, *FIRMWARE)
 INVENTORY = ("inventory", *WRITES)
 POST = ("post", *INVENTORY)
 ATOM = ("vbios", *POST)
 REPORT = ("discover", *ATOM)
+
+
+def check_hdmi(mode, boot, prefix):
+    """Validate Stage 7 HDMI logs, ordering, counters, and clean teardown."""
+    if any(error in boot for error in (
+            "GPU register unavailable", "BAR5 read failed", "firmware diagnostic failed",
+            "operator timeout waiting for HDMI", "amdgpu: wait failed")):
+        raise ValueError("HDMI driver fault or timeout")
+    route = re.findall(
+        r"amdgpu: HDMI route conn=0x[0-9a-f]+ enc=0x[0-9a-f]+ dig=\d+ phy=\d+ pll=\d+ ddc=\d+ hpd=\d+",
+        boot,
+    )
+    edids = re.findall(
+        r"amdgpu: HDMI EDID v1\.[34] blocks=[1-4] crc=0x[0-9a-f]{8} mfg=[A-Z0-9?]{3} "
+        r"prod=0x[0-9a-f]{4} name='[^'\r\n]*' hdmi=1 modes=[1-9]\d*",
+        boot,
+    )
+    modes = re.findall(
+        r"amdgpu: HDMI mode=(\d+)x(\d+)@(\d+\.\d{3})Hz pclk=(\d+)kHz htot=(\d+) vtot=(\d+) "
+        r"vic=(\d+) frac60=[01]",
+        boot,
+    )
+    want_probes = 2 if mode == "hdmi-hotplug" else 1
+    if len(route) != want_probes or len(edids) != want_probes or len(modes) != want_probes:
+        raise ValueError("missing or unexpected HDMI route/EDID/mode probe records")
+
+    if mode == "hdmi-ddc":
+        hpd = re.findall(rf"{re.escape(prefix)}HDMI HPD\d+ sense=1", boot)
+        ok = re.findall(rf"{re.escape(prefix)}hdmi-ddc ok avi_chk=0x[0-9a-f]{{2}} bm=0 reads=2\b", boot)
+        if (len(hpd) != 1 or len(ok) != 1
+                or not boot.index(prefix + "scratch ") < boot.index(hpd[0])
+                < boot.index(route[0]) < boot.index(ok[0]) < boot.index(prefix + "discovery complete")
+                or "amdgpu: DCE CRTC0 " in boot or "amdgpu: IH " in boot):
+            raise ValueError("invalid hdmi-ddc evidence")
+        return
+
+    gart_start = boot.index(prefix + "GART vmid=")
+    gart_end = boot.index(prefix + "GART disabled")
+    if mode == "hdmi-scanout":
+        ok = re.search(
+            rf"{re.escape(prefix)}hdmi-scanout ok run=0x[0-9a-f]{{8}} front=0x[0-9a-f]+ "
+            r"back=0x[0-9a-f]+ pitch=[1-9]\d* bytes=[1-9]\d* chunks=[1-9]\d* guards=ok mismatches=0",
+            boot,
+        )
+        if (not ok or not gart_start < boot.index(route[0]) < ok.start() < gart_end
+                or "amdgpu: DCE CRTC0 " in boot or "amdgpu: IH " in boot):
+            raise ValueError("invalid hdmi-scanout evidence")
+        return
+
+    live = "amdgpu: DCE CRTC0 live "
+    teardown = "amdgpu: DCE CRTC0 teardown complete crtcs=idle"
+    timings = re.findall(
+        r"amdgpu: DCE CRTC0 live (\d+)x(\d+)@(\d+\.\d{3})Hz pclk=(\d+)kHz ", boot)
+    if timings != [mode_fields[:4] for mode_fields in modes]:
+        raise ValueError("live CRTC timing differs from selected HDMI mode")
+
+    if mode == "hdmi-light":
+        cue = re.search(
+            r"S7 CUE: hdmi-light active \d+x\d+ run=(0x[0-9a-f]{8}) holding \d+ms for visual check",
+            boot,
+        )
+        ok = re.search(
+            rf"{re.escape(prefix)}hdmi-light ok run=(0x[0-9a-f]{{8}}) frames=(\d+) "
+            r"guards=ok underflows=0",
+            boot,
+        )
+        if (not cue or not ok or cue.group(1) != ok.group(1) or int(ok.group(2)) < 60
+                or boot.count(live) != 1 or boot.count(teardown) != 1
+                or not gart_start < boot.index(live) < cue.start()
+                < ok.start() < boot.index(teardown) < gart_end
+                or "amdgpu: IH " in boot):
+            raise ValueError("invalid hdmi-light evidence")
+        return
+
+    # Flip, render, and hotplug all use Tonga IH multiplexed display IRQs.
+    vector = re.findall(r"amdgpu: IH vector=(\d+) remapped=1 target=1", boot)
+    ih_stop = re.search(
+        r"amdgpu: IH display drained ivs=(\d+) vblank=(\d+) pflip=(\d+) "
+        r"hpd=(\d+) gfx=(\d+) msis=(\d+) ptr=(\d+)",
+        boot,
+    )
+    if len(vector) != 1 or not 32 <= int(vector[0]) <= 255 or not ih_stop:
+        raise ValueError("missing display IH start or stop evidence")
+    _ivs, ih_vblank, ih_pflip, ih_hpd, ih_eop, ih_msis, _ptr = (int(x) for x in ih_stop.groups())
+    if ih_msis < 1:
+        raise ValueError("no display IH MSIs delivered")
+
+    if mode == "hdmi-flip":
+        ok = re.search(
+            rf"{re.escape(prefix)}hdmi-flip ok run=0x[0-9a-f]{{8}} flips=(\d+) "
+            r"vblank=(\d+) pflip=(\d+) frames=(\d+) guards=ok underflows=0",
+            boot,
+        )
+        if (not ok or int(ok.group(1)) < 120 or int(ok.group(2)) < 120
+                or int(ok.group(3)) < 120 or int(ok.group(4)) < 120
+                or ih_vblank < 120 or ih_pflip < 120
+                or boot.count(live) != 1 or boot.count(teardown) != 1
+                or not gart_start < boot.index("amdgpu: IH vector=") < boot.index(live)
+                < ok.start() < boot.index(teardown) < ih_stop.start() < gart_end):
+            raise ValueError("invalid hdmi-flip evidence")
+        return
+
+    panels = re.findall(
+        r"amdgpu: HDMI GFX8 panel=(\d) kind=([12]) pixels=(\d+) fence=(\d+) guards=ok",
+        boot,
+    )
+    if ([int(p[0]) for p in panels] != [0, 1, 2]
+            or [int(p[1]) for p in panels] != [1, 2, 2]
+            or any(int(p[2]) != 3132 for p in panels)
+            or any(int(b[3]) != int(a[3]) + 1 for a, b in zip(panels, panels[1:]))):
+        raise ValueError("missing or empty Stage 6 GFX8 rendered panels")
+    last_panel_pos = boot.rindex("amdgpu: HDMI GFX8 panel=2 ")
+
+    if mode == "hdmi-render":
+        ok = re.search(
+            rf"{re.escape(prefix)}hdmi-render ok run=0x[0-9a-f]{{8}} panels=3 flips=(\d+) "
+            r"vblank=(\d+) pflip=(\d+) gfx_eop=(\d+) guards=ok underflows=0",
+            boot,
+        )
+        if (not ok or int(ok.group(1)) < 120 or int(ok.group(2)) < 120
+                or int(ok.group(3)) < 120 or int(ok.group(4)) < 3 or ih_eop < 3
+                or boot.count(live) != 1 or boot.count(teardown) != 1
+                or not gart_start < boot.index("amdgpu: IH vector=") < boot.index(live)
+                < last_panel_pos < ok.start() < boot.index(teardown) < ih_stop.start() < gart_end):
+            raise ValueError("invalid hdmi-render evidence")
+        return
+
+    if mode == "hdmi-hotplug":
+        unplug_cue = re.search(
+            r"S7 CUE: UNPLUG HDMI cable now \(boot_id=(0x[0-9a-f]{8}) gen=1 flips=(\d+) timeout 45s\)",
+            boot,
+        )
+        disc = re.search(
+            rf"{re.escape(prefix)}HDMI hotplug disconnect gen=1 flips=(\d+) action=",
+            boot,
+        )
+        replug_cue = re.search(
+            r"S7 CUE: REPLUG HDMI cable now \(boot_id=(0x[0-9a-f]{8}) gen1_teardown=ok timeout 45s\)",
+            boot,
+        )
+        ok = re.search(
+            rf"{re.escape(prefix)}hdmi-hotplug ok boot_id=(0x[0-9a-f]{{8}}) gen=1->2 "
+            r"flips_before=(\d+) flips_after=(\d+) hpd_iv=(\d+) hpd_ev=(\d+) "
+            r"disconnects=(\d+) reconnects=(\d+) gfx_eop=(\d+) guards=ok underflows=0",
+            boot,
+        )
+        if (not unplug_cue or not disc or not replug_cue or not ok
+                or len({unplug_cue.group(1), replug_cue.group(1), ok.group(1)}) != 1
+                or boot.count("S7 CUE: UNPLUG ") != 1 or boot.count("S7 CUE: REPLUG ") != 1
+                or boot.count(prefix + "HDMI hotplug disconnect ") != 1
+                or boot.count(prefix + "hdmi-hotplug ok ") != 1
+                or not 120 <= int(unplug_cue.group(2)) <= int(disc.group(1))
+                or int(disc.group(1)) != int(ok.group(2))
+                or min(ih_vblank, ih_pflip) < int(ok.group(2)) + int(ok.group(3))
+                or int(ok.group(3)) < 120
+                or int(ok.group(4)) < 2 or int(ok.group(5)) < 2
+                or int(ok.group(6)) != 1 or int(ok.group(7)) != 1
+                or int(ok.group(8)) < 3 or ih_hpd < 2 or ih_eop < 3
+                or boot.count(live) != 2 or boot.count(teardown) != 2):
+            raise ValueError("invalid hdmi-hotplug evidence")
+        # Repeated EDIDs are expected. Locate each probe within its own
+        # generation so duplicate boot-time records cannot prove recovery.
+        first_live = boot.index(live)
+        second_live = boot.index(live, first_live + 1)
+        first_td = boot.index(teardown)
+        second_td = boot.index(teardown, first_td + 1)
+        for start, end in ((gart_start, first_live), (replug_cue.end(), second_live)):
+            probe = boot[start:end]
+            if not (0 <= probe.find("amdgpu: HDMI route ") < probe.find("amdgpu: HDMI EDID ")
+                    < probe.find("amdgpu: HDMI mode=")):
+                raise ValueError("missing generation-specific HDMI probe")
+        if not (gart_start < boot.index("amdgpu: IH vector=") < first_live
+                < last_panel_pos < unplug_cue.start() < disc.start() < first_td
+                < replug_cue.start() < second_live < ok.start() < second_td
+                < ih_stop.start() < gart_end):
+            raise ValueError("out-of-order hdmi-hotplug lifecycle")
 
 
 def check_inventory(boot, slot, mib):
@@ -219,10 +398,12 @@ def check(text, mode, mib=8192, *, gpu_only=False):
         if (boot.count(gfx_ring) != 1 or not boot.index(prefix + "GART vmid=")
                 < boot.index(gfx_ring) < boot.index(prefix + "GART disabled")):
             raise ValueError("missing GFX0 ring execution evidence")
-    elif "amdgpu: GFX0 " in boot:
+    elif mode not in HDMI_GFX and "amdgpu: GFX0 " in boot:
         raise ValueError("unexpected GFX0 execution")
 
-    if mode in DRAW:
+    if mode in HDMI_DDC or mode in HDMI_DMA:
+        check_hdmi(mode, boot, prefix)
+    elif mode in DRAW:
         import runpy
         checker = runpy.run_path(str(Path(__file__).with_name("polaris_frames.py")))
         checker["check_draw"](mode, boot, prefix, gfx_ring)

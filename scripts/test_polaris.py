@@ -15,6 +15,28 @@ check = runpy.run_path("scripts/polaris-check.py")["check"]
 stage = runpy.run_path("scripts/polaris-firmware.py")["stage"]
 
 
+class LabTests(unittest.TestCase):
+    def test_attended_deadlines(self):
+        deadlines = runpy.run_path("scripts/lab.py")["capture_deadlines"]
+        self.assertEqual(deadlines(False), (45, 95))
+        boot, socket = deadlines(True)
+        self.assertGreater(boot, 3 * 45)
+        self.assertGreater(socket, boot + 45)
+
+    def test_failure_before_or_after_recovery_prompt(self):
+        check_boot = runpy.run_path("scripts/lab.py")["check_boot"]
+        check_boot("amdgpu: recovery BACO POST verified bm=0", "log", prompt=True)
+        for prompt in (True, False):
+            for event in ("initial HDMI plug", "HDMI unplug", "HDMI replug"):
+                with self.subTest(event=event, prompt=prompt), self.assertRaisesRegex(
+                        SystemExit, "Operator timeout"):
+                    check_boot("firmware diagnostic failed: operator timeout waiting for " + event,
+                               "log", prompt=prompt)
+            with self.assertRaisesRegex(SystemExit, "Driver failure"):
+                check_boot("GPU register unavailable\nrecovery BACO POST verified bm=0",
+                           "log", prompt=prompt)
+
+
 class DiscoveryTests(unittest.TestCase):
     def setUp(self):
         self.capture = """cmdline: loglevel=info saeos.amdgpu=discover
@@ -249,6 +271,144 @@ saeos:/home/sae$ lspci -kv
             check(loaded.replace("amdgpu=ucode", "amdgpu=compute").replace(
                 reset, table + compute.replace("source=181", "source=224") + stopped + reset),
                 "compute", gpu_only=True)
+
+        hdmi_probe = (
+            "amdgpu: HDMI route conn=0x310c enc=0x2121 dig=0 phy=2 pll=2 ddc=4 hpd=3\n"
+            "amdgpu: HDMI EDID v1.4 blocks=2 crc=0x1234abcd mfg=SAM prod=0x1234 "
+            "name='SyncMaster' hdmi=1 modes=4\n"
+            "amdgpu: HDMI mode=1280x720@60.000Hz pclk=74250kHz htot=1650 vtot=750 vic=4 frac60=0\n"
+        )
+        ddc_work = (
+            "amdgpu: 02:00.0 HDMI HPD3 sense=1\n"
+            + hdmi_probe
+            + "amdgpu: 02:00.0 hdmi-ddc ok avi_chk=0x5a bm=0 reads=2\n"
+        )
+        ddc_cap = scratch.replace("amdgpu=scratch", "amdgpu=hdmi-ddc").replace(done, ddc_work + done)
+        check(ddc_cap, "hdmi-ddc", gpu_only=True)
+        for bad in (
+            ddc_cap.replace("sense=1", "sense=0"),
+            ddc_cap.replace("bm=0\n", "bm=1\n"),
+            ddc_cap.replace("hdmi-ddc ok", "hdmi-ddc err"),
+            ddc_cap.replace("reads=2", "reads=1"),
+            ddc_cap.replace(done, "amdgpu: DCE CRTC0 live 1280x720\n" + done),
+        ):
+            with self.subTest(mode="hdmi-ddc"), self.assertRaises(ValueError):
+                check(bad, "hdmi-ddc", gpu_only=True)
+
+        scanout_work = (
+            hdmi_probe
+            + "amdgpu: 02:00.0 hdmi-scanout ok run=0x5ae70001 front=0xf410001000 "
+              "back=0xf410386000 pitch=1280 bytes=3686400 chunks=57 guards=ok mismatches=0\n"
+        )
+        scanout_cap = loaded.replace("amdgpu=ucode", "amdgpu=hdmi-scanout").replace(
+            reset, table + scanout_work + stopped + reset)
+        check(scanout_cap, "hdmi-scanout", gpu_only=True)
+        for bad in (scanout_cap.replace("guards=ok", "guards=bad"),
+                    scanout_cap.replace("mismatches=0", "mismatches=1")):
+            with self.subTest(mode="hdmi-scanout"), self.assertRaises(ValueError):
+                check(bad, "hdmi-scanout", gpu_only=True)
+
+        live_line = "amdgpu: DCE CRTC0 live 1280x720@60.000Hz pclk=74250kHz dig=0 phy=2 pll=2 frames=2\n"
+        td_line = "amdgpu: DCE CRTC0 teardown complete crtcs=idle\n"
+        light_work = (
+            hdmi_probe
+            + live_line
+            + "S7 CUE: hdmi-light active 1280x720 run=0x5ae70002 holding 6000ms for visual check\n"
+            + "amdgpu: 02:00.0 hdmi-light ok run=0x5ae70002 frames=360 guards=ok underflows=0\n"
+            + td_line
+        )
+        light_cap = loaded.replace("amdgpu=ucode", "amdgpu=hdmi-light").replace(
+            reset, table + light_work + stopped + reset)
+        check(light_cap, "hdmi-light", gpu_only=True)
+        for bad in (light_cap.replace("frames=360", "frames=10"),
+                    light_cap.replace("underflows=0", "underflows=1"),
+                    light_cap.replace(td_line, ""),
+                    light_cap.replace("run=0x5ae70002 frames", "run=0x5ae79999 frames")):
+            with self.subTest(mode="hdmi-light"), self.assertRaises(ValueError):
+                check(bad, "hdmi-light", gpu_only=True)
+
+        ih_vec = "amdgpu: IH vector=65 remapped=1 target=1\n"
+        ih_flip_drain = "amdgpu: IH display drained ivs=252 vblank=126 pflip=126 hpd=0 gfx=0 msis=250 ptr=4032\n"
+        flip_work = (
+            hdmi_probe
+            + ih_vec
+            + live_line
+            + "amdgpu: 02:00.0 hdmi-flip ok run=0x5ae70003 flips=125 vblank=126 pflip=125 frames=125 guards=ok underflows=0\n"
+            + td_line
+            + ih_flip_drain
+        )
+        flip_cap = loaded.replace("amdgpu=ucode", "amdgpu=hdmi-flip").replace(
+            reset, table + flip_work + stopped + reset)
+        check(flip_cap, "hdmi-flip", gpu_only=True)
+        for bad in (flip_cap.replace("flips=125", "flips=99"),
+                    flip_cap.replace("msis=250", "msis=0"),
+                    flip_cap.replace(ih_flip_drain, "")):
+            with self.subTest(mode="hdmi-flip"), self.assertRaises(ValueError):
+                check(bad, "hdmi-flip", gpu_only=True)
+
+        panels_lines = (
+            "amdgpu: HDMI GFX8 panel=0 kind=1 pixels=3132 fence=8 guards=ok\n"
+            "amdgpu: HDMI GFX8 panel=1 kind=2 pixels=3132 fence=9 guards=ok\n"
+            "amdgpu: HDMI GFX8 panel=2 kind=2 pixels=3132 fence=10 guards=ok\n"
+        )
+        ih_render_drain = "amdgpu: IH display drained ivs=260 vblank=128 pflip=125 hpd=0 gfx=3 msis=258 ptr=4160\n"
+        render_work = (
+            hdmi_probe
+            + ih_vec
+            + live_line
+            + gfx_ring
+            + panels_lines
+            + "amdgpu: 02:00.0 hdmi-render ok run=0x5ae70004 panels=3 flips=125 vblank=128 pflip=125 gfx_eop=3 guards=ok underflows=0\n"
+            + td_line
+            + ih_render_drain
+        )
+        render_cap = loaded.replace("amdgpu=ucode", "amdgpu=hdmi-render").replace(
+            reset, table + render_work + stopped + reset)
+        check(render_cap, "hdmi-render", gpu_only=True)
+        for bad in (render_cap.replace("gfx_eop=3", "gfx_eop=0"),
+                    render_cap.replace("pixels=3132", "pixels=10"),
+                    render_cap.replace("pixels=3132", "pixels=12288"),
+                    render_cap.replace("fence=10 guards", "fence=9 guards"),
+                    render_cap.replace("live 1280x720", "live 1920x1080"),
+                    render_cap.replace("hdmi=1 modes", "hdmi=0 modes"),
+                    render_cap.replace("panel=2 ", "panel=9 ")):
+            with self.subTest(mode="hdmi-render"), self.assertRaises(ValueError):
+                check(bad, "hdmi-render", gpu_only=True)
+
+        ih_hp_drain = "amdgpu: IH display drained ivs=520 vblank=260 pflip=255 hpd=2 gfx=3 msis=510 ptr=8320\n"
+        hotplug_work = (
+            hdmi_probe
+            + ih_vec
+            + live_line
+            + gfx_ring
+            + panels_lines
+            + "S7 CUE: UNPLUG HDMI cable now (boot_id=0x5ae70005 gen=1 flips=125 timeout 45s)\n"
+            + "amdgpu: 02:00.0 HDMI hotplug disconnect gen=1 flips=130 action=Teardown { generation: 1 }\n"
+            + td_line
+            + "S7 CUE: REPLUG HDMI cable now (boot_id=0x5ae70005 gen1_teardown=ok timeout 45s)\n"
+            + hdmi_probe
+            + live_line
+            + "amdgpu: 02:00.0 hdmi-hotplug ok boot_id=0x5ae70005 gen=1->2 flips_before=130 flips_after=125 "
+              "hpd_iv=2 hpd_ev=2 disconnects=1 reconnects=1 gfx_eop=3 guards=ok underflows=0\n"
+            + td_line
+            + ih_hp_drain
+        )
+        hp_cap = loaded.replace("amdgpu=ucode", "amdgpu=hdmi-hotplug").replace(
+            reset, table + hotplug_work + stopped + reset)
+        check(hp_cap, "hdmi-hotplug", gpu_only=True)
+        for bad in (hp_cap.replace("boot_id=0x5ae70005 gen=1->2", "boot_id=0x5ae7ffff gen=1->2"),
+                    hp_cap.replace("hpd_iv=2", "hpd_iv=0"),
+                    hp_cap.replace("flips_before=130", "flips_before=129"),
+                    hp_cap.replace("flips=125 timeout", "flips=131 timeout"),
+                    hp_cap.replace("pflip=255", "pflip=254"),
+                    hp_cap.replace("disconnects=1", "disconnects=2"),
+                    hp_cap.replace(hdmi_probe, "").replace(ih_vec, hdmi_probe * 2 + ih_vec),
+                    hp_cap.replace(td_line, "amdgpu: GPU register unavailable\n" + td_line, 1),
+                    hp_cap.replace(td_line, "amdgpu: BAR5 read failed reg=0x1 sample=None\n" + td_line, 1),
+                    hp_cap.replace("flips_after=125", "flips_after=20"),
+                    hp_cap.replace(td_line, "", 1)):
+            with self.subTest(mode="hdmi-hotplug"), self.assertRaises(ValueError):
+                check(bad, "hdmi-hotplug", gpu_only=True)
 
 
 class FirmwareTests(unittest.TestCase):

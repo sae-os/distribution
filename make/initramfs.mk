@@ -37,7 +37,7 @@ polaris-firmware:
 polaris-shaders:
 	python3 scripts/polaris-shaders.py target/polaris/draw
 
-POLARIS_DRAW_MODES := rt-copy triangle triangle-rgb triangle-texture triangle-irq
+POLARIS_DRAW_MODES := rt-copy triangle triangle-rgb triangle-texture triangle-irq hdmi-render hdmi-hotplug
 ifneq ($(filter $(addprefix saeos.amdgpu=,$(POLARIS_DRAW_MODES)),$(CMDLINE)),)
 polaris-initramfs: polaris-shaders
 POLARIS_DRAW = --add-manifest target/polaris/draw/assets.toml
