@@ -880,3 +880,41 @@ make kani-scanout
 The synthetic tests run without lab access. Native host tests also use a
 local board capture at `target/stage7/a1/vbios.rom` when present. Keep
 firmware, monitor identifiers and raw captures out of the patch series.
+
+## Stage 8 native HDMI desktop
+
+Use the dedicated diskless lab VM described above. The test image includes
+test accounts and a serial shell. Keep it off untrusted networks.
+
+```sh
+make polaris-sway-test-iso FIRMWARE_OFFLINE=1
+sha256sum target/polaris/sway.iso
+```
+
+The image uses `saeos.amdgpu=display`. It requires translated DMA, interrupt
+remapping, two online CPUs and a supported digital HDMI EDID advertising
+1280x720 at 60 Hz. Keep emulated video for the text VTs. The physical HDMI
+output stays dark until an application submits pixels. The display has no
+legacy framebuffer mapping or render node. Pixman renders in userspace.
+SDMA copies full BGRX frames into guarded VRAM and DCE flips at vblank.
+
+1. Check the serial log for `native HDMI registered mode=Some((1280, 720))`.
+   Log in as the ordinary test user on tty1 with the VM keyboard.
+2. Run `flip > /tmp/flips` on tty1. Check for a white border around red,
+   green and alternating blue bars. Read `cat /tmp/flips` over serial.
+   Require the Polaris PCI identity, 120 successful results, intact guards,
+   and a clean release with no bus mastering or pending transactions.
+3. Run `sway` on tty1. Use Super+Return to open foot and type a marker.
+   Check `ps -ef` and `swaymsg -s /run/user/1000/sway-ipc.1000.PID.sock -t get_tree`
+   over serial, replacing PID with the Sway PID. Switch workspaces with
+   Super+2 and Super+1. Switch VTs with Ctrl+Alt+F2 and Ctrl+Alt+F1.
+4. With the same compositor running, disconnect HDMI, wait five seconds,
+   reconnect and check that the terminal returns. Type a new marker and
+   verify the original Sway and foot PIDs. Exit with Super+Shift+E and
+   repeat the launch without rebooting. Wait for clean release before stopping.
+5. Recheck both PCI IDs after each VM stops. Capture the pair's host kernel
+   journal from the pre-boot cursor. Run `python3 scripts/polaris-handoff.py
+   STATE JOURNAL` on the final snapshot. STATE contains one line per PCI
+   function with the full address and live `setpci` value for register `0.l`,
+   followed by the GPU's `lspci -vv` Control and DevSta lines. A reset
+   confirmation alone cannot establish that the card is accessible.

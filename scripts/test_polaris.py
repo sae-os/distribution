@@ -16,6 +16,19 @@ stage = runpy.run_path("scripts/polaris-firmware.py")["stage"]
 
 
 class LabTests(unittest.TestCase):
+    def test_reset_done_does_not_prove_recovery(self):
+        handoff = runpy.run_path("scripts/polaris-handoff.py")["check"]
+        state = "0000:01:00.0 67df1002\n0000:01:00.1 aaf01002\nBusMaster- TransPend-"
+        journal = "".join(f"vfio-pci 0000:01:00.{f}: reset done\n" for f in (0, 1))
+        handoff(state, journal)
+        for value in ("67df1002", "aaf01002", "BusMaster-", "TransPend-"):
+            with self.assertRaises(ValueError):
+                handoff(state.replace(value, "ffffffff"), journal)
+        # Stage 7 final reference shutdown, after both reset confirmations.
+        with self.assertRaises(ValueError):
+            handoff(state, journal + "vfio-pci 0000:01:00.0: Unable to change power state "
+                    "from D3cold to D0, device inaccessible")
+
     def test_attended_deadlines(self):
         deadlines = runpy.run_path("scripts/lab.py")["capture_deadlines"]
         self.assertEqual(deadlines(False), (45, 95))

@@ -33,3 +33,14 @@ initramfs-sway: initramfs-wayland sway-ports
 
 initramfs-sway-test: initramfs-wayland sway-ports desktop-probe
 	python3 scripts/desktop-image.py $(C_PORTS)/initramfs-wayland.cpio $(DESKTOP_DIR)/sway.cpio --sway --no-groups
+
+# Diskless lab only. Keep the smoke client and test accounts out of normal images.
+.PHONY: polaris-sway-test-iso
+polaris-sway-test-iso: polaris-firmware initramfs-sway-test
+	+$(KERNEL_MAKE) bios FEATURES='$(FEATURES),amdgpu,iommu'
+	+$(KERNEL_MAKE) uefi FEATURES='$(FEATURES),amdgpu,iommu'
+	$(C_SDK)/saeos-cc -O2 -Wall -Werror scripts/polaris-display.c -o target/polaris/flip
+	printf '[[file]]\nsource="flip"\ntarget="/bin/flip"\nmode=0o755\n' >target/polaris/flip.toml
+	$(MKINITRAMFS) build target/polaris/overlay.toml --add-manifest target/polaris/flip.toml -o target/polaris/display.cpio
+	cat $(DESKTOP_DIR)/sway.cpio target/polaris/display.cpio >target/polaris/sway.cpio
+	CMDLINE='loglevel=info saeos.amdgpu=display' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) target/polaris/sway.cpio target/polaris/sway.iso
