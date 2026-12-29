@@ -29,4 +29,5 @@ entry() {
     entry "$out/egl-test" /bin/egl-peer 4755
     printf "uid=1001\ngid=1001\n"
     entry "$p/share/libdrm/amdgpu.ids" /usr/share/libdrm/amdgpu.ids 644
+    python3 scripts/polaris-notices.py "$out"
 } >"$out/mesa.toml"

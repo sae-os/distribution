@@ -57,7 +57,8 @@ polaris-mesa-test-iso: polaris-firmware userspace polaris-mesa-ports
 	+$(KERNEL_MAKE) uefi FEATURES='$(FEATURES),amdgpu,iommu'
 	bash scripts/polaris-mesa-image.sh $(GRAPHICS_DIR) $(C_SDK)
 	$(MKINITRAMFS) build initramfs.toml --add-manifest target/polaris/overlay.toml --add-manifest sources/ports/wayland/wayland-runtime-base.toml --add-manifest $(GRAPHICS_DIR)/mesa.toml -o $(GRAPHICS_DIR)/mesa.cpio
-	CMDLINE='loglevel=info saeos.amdgpu=render' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(GRAPHICS_DIR)/mesa.cpio $(GRAPHICS_DIR)/mesa.iso
+	gzip -6 -c $(GRAPHICS_DIR)/mesa.cpio > $(GRAPHICS_DIR)/mesa.cpio.gz
+	CMDLINE='loglevel=info saeos.amdgpu=render' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(GRAPHICS_DIR)/mesa.cpio.gz $(GRAPHICS_DIR)/mesa.iso
 
 # Lab-only GPU-accelerated Sway (GLES2/GBM + zero-copy VRAM scanout + Wayland EGL).
 GL_DESKTOP_DIR := target/gl-desktop

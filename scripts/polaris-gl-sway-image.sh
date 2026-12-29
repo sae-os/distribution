@@ -41,4 +41,5 @@ entry() {
     done
     entry "$gfx_dir/egl-test" /bin/egl-peer 4755
     printf "uid=1001\ngid=1001\n"
+    python3 scripts/polaris-notices.py "$gfx_dir" "$gl_dir"
 } >"$gl_dir/gl-sway.toml"

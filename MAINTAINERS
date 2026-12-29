@@ -79,6 +79,7 @@ F:	scripts/polaris-handoff.py
 F:	scripts/polaris-libdrm-test.c
 F:	scripts/polaris-mesa-check.py
 F:	scripts/polaris-mesa-image.sh
+F:	scripts/polaris-notices.py
 F:	scripts/polaris-render-test.c
 F:	scripts/polaris-render.py
 F:	scripts/polaris-shaders.py

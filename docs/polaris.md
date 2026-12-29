@@ -1049,3 +1049,23 @@ HDMI monitor with `foot`, `polaris-wl-gl`, and monitor-end HDMI hotplug
 recovery; Runs 2-5 unattended) with Debian 13 + `scripts/polaris-handoff.py`,
 followed by regressions of Stage 9 `render`, Stage 8 `display`, `hdmi-flip`,
 `triangle-irq`, `compute`, and `irq`.
+
+### Graphics notices and redistribution
+
+Both Polaris Mesa images install notices under `/usr/share/licenses`.
+The graphics manifests use the unpacked sources from the build, including
+Mesa's license index and texts, the individual author notices in Mesa and
+libdrm, and the LLVM runtime licenses. The desktop overlay also carries
+the wlroots license and the notices from the generated xdg-shell code.
+The collected source notices cover more files than the linked subset.
+An entry in Mesa's license catalog does not identify the license of every
+object in Gallium.
+
+These are lab images. Before publishing binaries, retain the matching
+source archives, exact SaeOS revisions, ports patches, and build scripts.
+In particular, Gallium incorporates modified elfutils libelf statically.
+For the LGPLv3 option, provide the corresponding library source and the
+application code and build inputs needed to relink with a modified libelf.
+See section 4 of `elfutils/COPYING-LGPLV3` in the installed notices.
+Also account for the bootloader and other copyleft components in the ISO.
+The notice files alone do not supply corresponding source.

@@ -16,6 +16,22 @@ stage = runpy.run_path("scripts/polaris-firmware.py")["stage"]
 
 
 class LabTests(unittest.TestCase):
+    def test_graphics_notices(self):
+        collect = runpy.run_path("scripts/polaris-notices.py")["collect"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            out = root / "NOTICES"
+            with self.assertRaises(ValueError):
+                collect(root, ["*"], out)
+            grant = b"/* Copyright Example\n * Permission is hereby granted. */"
+            (root / "a.c").write_bytes(b"/* Description */\n" + grant + b"\nint x;")
+            (root / "b.h").write_bytes(grant + b"\n// SPDX-" b"License-Identifier: MIT\n")
+            collect(root, ["*"], out)
+            text = out.read_bytes()
+            self.assertEqual(text.count(grant), 1)
+            self.assertIn(b"SPDX-" b"License-Identifier: MIT", text)
+            self.assertNotIn(b"int x;", text)
+
     def test_reset_done_does_not_prove_recovery(self):
         handoff = runpy.run_path("scripts/polaris-handoff.py")["check"]
         state = "0000:01:00.0 67df1002\n0000:01:00.1 aaf01002\nBusMaster- TransPend-"
