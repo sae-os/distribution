@@ -85,6 +85,10 @@ grub-mkimage -O i386-pc-eltorito -d "$GRUB_PC_DIR" -p /boot/grub \
 ESP="$WORK/efiboot.img"
 payload=$(( $(stat -c %s "$UEFI_EFI") + $(stat -c %s "$INITRAMFS") ))
 esp_kib=$(( payload / 1024 * 105 / 100 + 2048 ))
+# Keep CD boot available when only the spare space crosses the sector limit.
+if (( esp_kib >= 32768 && payload <= 31 * 1024 * 1024 )); then
+    esp_kib=32760
+fi
 mkfs.fat -C -n SAEOS_ESP "$ESP" "$esp_kib" >/dev/null
 export MTOOLS_SKIP_CHECK=1
 mmd -i "$ESP" ::/EFI ::/EFI/BOOT ::/saeos

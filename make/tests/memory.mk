@@ -19,7 +19,7 @@ VERIFY_SCOPE = systemd-run --user --scope --quiet \
 	--property="MemoryMax=$(VERIFY_MEMORY_MAX)" --property=MemorySwapMax=0 --
 endif
 
-kani kani-mapping kani-buddy kani-scanout lean-check verus-check verify:
+kani kani-mapping kani-buddy kani-scanout kani-gpuvm lean-check verus-check verify:
 	$(VERIFY_SCOPE) sh ./scripts/run-verification.sh $@
 
 # The host tests under Miri, which checks for undefined behaviour the

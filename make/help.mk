@@ -28,6 +28,7 @@ help:
 	@echo "  compositor-test gpu-topology-test (the topology test needs a QEMU D-Bus display backend)"
 	@echo "  kani-mapping kani-buddy (bounded Kani checks of production MM code)"
 	@echo "  kani-scanout (Polaris display memory and transfer bounds)"
+	@echo "  kani-gpuvm (Polaris VRAM allocator and GPUVM invariants)"
 	@echo "  verify (Kani + Lean + Verus, 8 GiB cap; override with VERIFY_MEMORY_MAX)"
 	@echo "  fmt-check clippy"
 	@echo "  authors (regenerate AUTHORS from Git history)"

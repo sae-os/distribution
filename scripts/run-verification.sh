@@ -10,7 +10,7 @@ require_tool() {
 
 run_check() {
     case "$1" in
-        kani|kani-mapping|kani-buddy|kani-scanout)
+        kani|kani-mapping|kani-buddy|kani-scanout|kani-gpuvm)
             require_tool cargo-kani
             case "$1" in
                 kani) package=kani-ring ;;
@@ -35,7 +35,7 @@ run_check() {
 }
 
 if [ "$1" = verify ]; then
-    for check in kani kani-mapping kani-buddy kani-scanout lean-check verus-check; do
+    for check in kani kani-mapping kani-buddy kani-scanout kani-gpuvm lean-check verus-check; do
         run_check "$check"
     done
 else
