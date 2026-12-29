@@ -573,5 +573,41 @@ class MesaCheckTests(unittest.TestCase):
                 self.check_mesa(bad)
 
 
+class DesktopCheckTests(unittest.TestCase):
+    def setUp(self):
+        self.check_desktop = runpy.run_path("scripts/polaris-desktop-check.py")["check"]
+        self.log = (
+            "amdgpu: 01:00.0 unified desktop registered (renderD128 + HDMI zero-copy, mode=Some((1280, 720)), bm=0)\n"
+            "amdgpu: 01:00.0 desktop active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n"
+            "STAGE10_DMABUF: PRIME export/import, SCM_RIGHTS, and negative checks PASS\n"
+            "amdgpu: DCE CRTC0 live 1280x720@60.000Hz pclk=74250kHz dig=3 phy=3 pll=23 frames=3\n"
+            "amdgpu: first desktop scanout active mode=vram-dmabuf elapsed_us=40120\n"
+            "STAGE10_DMABUF: PASS 120 zero-copy VRAM flips elapsed_ms=1980\n"
+            "amdgpu: DCE CRTC0 teardown complete crtcs=idle\n"
+            "amdgpu: 01:00.0 renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) gfx=Ok(()) sdma=Ok(()) vram_used=0 pt_used=0 faults=0\n"
+            "amdgpu: 01:00.0 desktop active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n"
+            "amdgpu: DCE CRTC0 live 1280x720@60.000Hz pclk=74250kHz dig=3 phy=3 pll=23 frames=3\n"
+            "WAYLAND_GL_READY renderer=AMD Radeon RX 570 Series (radeonsi, polaris10, ACO, DRM 3.35, 0.1) size=640x480\n"
+            "WAYLAND_GL_PASS frames=90\n"
+            "amdgpu: DCE CRTC0 teardown complete crtcs=idle\n"
+            "amdgpu: 01:00.0 renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) gfx=Ok(()) sdma=Ok(()) vram_used=0 pt_used=0 faults=0\n"
+        )
+
+    def test_valid_stage10_capture(self):
+        self.check_desktop(self.log)
+
+    def test_rejects_cpu_fallback_leaks_and_missing_markers(self):
+        for bad in (
+            self.log.replace("mode=vram-dmabuf", "mode=cpu-sdma"),
+            self.log.replace("WAYLAND_GL_PASS frames=90", "WAYLAND_GL_PASS frames=5"),
+            self.log.replace("ACO,", "LLVM,"),
+            self.log.replace("vram_used=0 pt_used=0 faults=0", "vram_used=4096 pt_used=0 faults=0"),
+            self.log + "amdgpu: GPUVM fault vmid=1 addr=0x800000 status=0x40\n",
+            self.log + "amdgpu: 01:00.0 desktop active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n",
+        ):
+            with self.assertRaises(ValueError):
+                self.check_desktop(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

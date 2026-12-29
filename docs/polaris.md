@@ -982,3 +982,70 @@ Validate each live RX 570 qualification capture with
 runs on one frozen image with Debian 13 (8 GiB VRAM + RadeonSI magenta) and
 `scripts/polaris-handoff.py`, followed by one regression each of `display`
 (Sway), `hdmi-flip`, `triangle-irq`, `compute`, and `irq`.
+
+## Stage 10 GPU-accelerated Sway on RX 570 HDMI (zero-copy VRAM scanout)
+
+Stage 10 adds an opt-in unified desktop mode (`saeos.amdgpu=desktop`) that
+combines the Stage 9 DRM render node (`/dev/dri/renderD128`) with SaeOS's
+native modesetting interface (`/dev/gpu/0/modeset`) for zero-copy direct VRAM
+scanout -- without introducing Linux KMS (`/dev/dri/card0`).
+
+```sh
+make polaris-gl-sway-iso FIRMWARE_OFFLINE=1
+sha256sum target/gl-desktop/gl-sway.iso
+```
+
+### Architecture
+
+- **PRIME DMA-BUF on `/dev/dri/renderD128`**: `DRM_CAP_PRIME` advertises
+  `DRM_PRIME_CAP_IMPORT | DRM_PRIME_CAP_EXPORT`. `DRM_IOCTL_PRIME_HANDLE_TO_FD`
+  exports a GEM BO as a seekable anonymous DMA-BUF fd (`lseek(SEEK_END)`
+  reports BO size, passable across processes over Unix sockets via
+  `SCM_RIGHTS`, supporting `DMA_BUF_IOCTL_SYNC` and `DMA_BUF_SET_NAME_*`).
+  `DRM_IOCTL_PRIME_FD_TO_HANDLE` imports a DMA-BUF fd back with per-fd GEM
+  handle deduplication.
+- **Zero-copy native display import (`SAEOS_GPU_IMPORT_DMABUF`)**: `/dev/gpu/0/modeset`
+  advertises `SAEOS_CAP_DMABUF` (`32`). `SAEOS_GPU_IMPORT_DMABUF` validates a
+  256-byte-aligned linear `XRGB8888`/`ARGB8888` VRAM BO against Polaris10 DCE
+  11.2 40-bit address limits (rejecting GTT BOs, non-linear modifiers, bad
+  strides/offsets, truncated BOs, and foreign fds) and returns a standard
+  `SAEOS_GPU_SUBMIT` handle.
+- **Unified hardware lifecycle**: `/dev/dri/renderD128` and `/dev/gpu/0/modeset`
+  share one `RenderDevice` with a multiplexed Tonga IH handler (GFX EOP, SDMA
+  TRAP, VM_CONTEXT1 faults, CRTC0 VBlank, PageFlip, and HPD). Before latching
+  a zero-copy flip, the display worker waits for the BO's GFX/SDMA fences and
+  keeps the active `Arc<BoBacking>` pinned until VBlank latches the replacement
+  surface or CRTC0 tears down. Hardware auto-quiesces (`bm=0`) only when both
+  `render_clients == 0` and `!display_active`.
+- **Userspace stack**: Mesa 25.0.7 is built with `-Dgbm=enabled -Dplatforms=wayland`
+  (requiring POSIX `ppoll()` in `SAEOS_1.16` and `u_screen.c` DMA-BUF cap
+  detection for `__saeos__`). An isolated `target/gl-desktop/` build compiles
+  `libwlroots-0.18.so` with `-Dbackends=saeos -Drenderers=gles2 -Dallocators=gbm`
+  so default QEMU and Stage 8 Sway images remain lightweight Pixman builds.
+  `wlroots-saeos` automatically enables `wlr_gles2_renderer`, `wlr_gbm_allocator`,
+  and `zwp_linux_dmabuf_v1` when `SAEOS_CAP_DMABUF` is present and matches
+  `/dev/dri/renderD128` by PCI address (preserving `WLR_RENDERER=pixman`
+  fallback).
+- **Compressed initramfs**: `fs::initramfs::unpack` transparently decompresses
+  RFC 1952/1951 gzip-compressed CPIO archives (bounded to 256 MiB with full
+  CRC32 + ISIZE verification) so `polaris-gl-sway-iso` stays well inside El
+  Torito's 32 MiB UEFI CD ESP limit (~22 MiB ESP).
+
+### Verification binaries and qualification
+
+- `/bin/dmabuf-test`: exercises `DRM_CAP_PRIME`, `PRIME_HANDLE_TO_FD` /
+  `lseek(SEEK_END)` / `PRIME_FD_TO_HANDLE` dedup, cross-process `SCM_RIGHTS`,
+  7 negative `SAEOS_GPU_IMPORT_DMABUF` security rejections, GBM linear
+  1280x720 VRAM allocation + RadeonSI GLES2 rendering, and 120 zero-copy VBlank
+  flips at 60 Hz.
+- `/bin/polaris-wl-gl`: live Wayland EGL/GLES2 client (`xdg-shell` +
+  `wl_egl_window` + `EGL_PLATFORM_WAYLAND_KHR`) rendering an animated RGB
+  triangle on RadeonSI ACO over `zwp_linux_dmabuf_v1` into GLES2 Sway.
+
+Validate each live RX 570 qualification capture with
+`python3 scripts/polaris-desktop-check.py CAPTURE.serial` and pair five
+consecutive runs on one frozen `gl-sway.iso` (Run 1 attended on the physical
+HDMI monitor with `foot`, `polaris-wl-gl`, and monitor-end HDMI hotplug
+recovery; Runs 2-5 unattended) with Debian 13 + `scripts/polaris-handoff.py`,
+followed by regressions of Stage 9 `render`, Stage 8 `display`, `hdmi-flip`,
+`triangle-irq`, `compute`, and `irq`.
