@@ -50,7 +50,7 @@ if args.no_groups:
     package(args.output.parent / "probe", "/bin/probe", 0o755)
 
 if args.sway:
-    port = Path(__file__).parent
+    port = Path(__file__).resolve().parents[1] / "sources/ports/desktop"
     root = args.output.parent
     usr = root / "sysroot/usr"
     package(port / "fonts.conf", "/etc/fonts/fonts.conf")
