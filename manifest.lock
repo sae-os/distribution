@@ -6,8 +6,8 @@
   (pin "abi"
     (path "sources/abi")
     (remote "https://github.com/sae-os/abi.git")
-    (commit "712f56c8de431edc01f742f8f2af62f6855418a2")
-    (oid "712f56c8de431edc01f742f8f2af62f6855418a2"))
+    (commit "eb3fe5d4614b36a6f883bb8fd3ad5ee29227e61c")
+    (oid "eb3fe5d4614b36a6f883bb8fd3ad5ee29227e61c"))
 
   (pin "account-data"
     (path "sources/account-data")
@@ -24,8 +24,8 @@
   (pin "c-sdk"
     (path "sources/c-sdk")
     (remote "https://github.com/sae-os/c-sdk.git")
-    (commit "8b9ab67d3f71a23f31d185696e8172c43f102068")
-    (oid "8b9ab67d3f71a23f31d185696e8172c43f102068"))
+    (commit "3c5c55f5d72b39b753e42eebdc2eacdbcfe41ded")
+    (oid "3c5c55f5d72b39b753e42eebdc2eacdbcfe41ded"))
 
   (pin "crypto"
     (path "sources/crypto")
@@ -42,8 +42,8 @@
   (pin "kernel"
     (path "sources/kernel")
     (remote "https://github.com/sae-os/kernel.git")
-    (commit "329499ce348092fc98d71a6c3b0040b398fb5622")
-    (oid "329499ce348092fc98d71a6c3b0040b398fb5622"))
+    (commit "b46a8b6d2170ac90cadf42aadbcdbe8b9c182a65")
+    (oid "b46a8b6d2170ac90cadf42aadbcdbe8b9c182a65"))
 
   (pin "mkinitramfs"
     (path "sources/mkinitramfs")
@@ -54,8 +54,8 @@
   (pin "ports"
     (path "sources/ports")
     (remote "https://github.com/sae-os/ports.git")
-    (commit "86c18fd0c99539e37c95c0d8d4318638ac16c5d1")
-    (oid "86c18fd0c99539e37c95c0d8d4318638ac16c5d1"))
+    (commit "5f0a2f3ebbb77602d13faf0080fdc121478aa38d")
+    (oid "5f0a2f3ebbb77602d13faf0080fdc121478aa38d"))
 
   (pin "ratconf"
     (path "sources/ratconf")
@@ -66,8 +66,8 @@
   (pin "runtime"
     (path "sources/runtime")
     (remote "https://github.com/sae-os/runtime.git")
-    (commit "ab29889663156dbe06ce2451223aa634c711848d")
-    (oid "ab29889663156dbe06ce2451223aa634c711848d"))
+    (commit "a0bdc522ae0de995a3026f54336ec53047878fcd")
+    (oid "a0bdc522ae0de995a3026f54336ec53047878fcd"))
 
   (pin "userland"
     (path "sources/userland")
