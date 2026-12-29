@@ -520,5 +520,58 @@ class DrawTests(unittest.TestCase):
         self.assertNotIn(path, Path("target/initramfs.cpio").read_bytes())
 
 
+class MesaCheckTests(unittest.TestCase):
+    def setUp(self):
+        self.check_mesa = runpy.run_path("scripts/polaris-mesa-check.py")["check"]
+        draws = (
+            "magenta [255,0,255,255] PASS\n"
+            "RGB triangle PASS\n"
+            "textured quad PASS\n"
+        )
+        self.log = (
+            "amdgpu: 01:00.0 renderD128 active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n"
+            "STAGE9: gfx+sdma PASS\n"
+            "amdgpu: 01:00.0 GPUVM fault vmid=2 addr=0x800000 status=0x40\n"
+            "amdgpu: 01:00.0 renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) gfx=Ok(()) sdma=Ok(()) vram_used=0 pt_used=0 faults=1\n"
+            "STAGE9: isolation+fault+sigkill PASS\n"
+            "STAGE9: ALL NATIVE RENDER TESTS PASS\n"
+            "memory stream PASS\n"
+            "amdgpu: 01:00.0 renderD128 active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n"
+            "amdgpu: 01:00.0 renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) gfx=Ok(()) sdma=Ok(()) vram_used=0 pt_used=0 faults=1\n"
+            "STAGE9: libdrm BO+CS PASS\n"
+            "amdgpu: 01:00.0 renderD128 active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n"
+            "uid=1000 renderer=AMD Radeon RX 570 Series (radeonsi, polaris10, ACO, DRM 3.35, 0.1)\n"
+            "uid=1001 renderer=AMD Radeon RX 570 Series (radeonsi, polaris10, ACO, DRM 3.35, 0.1)\n"
+            + draws * 6
+            + "polaris-egl-test PASS cycles=3\n"
+            "polaris-egl-test PASS cycles=3\n"
+            "STAGE9: concurrent EGL users PASS\n"
+            "amdgpu: 01:00.0 renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) gfx=Ok(()) sdma=Ok(()) vram_used=0 pt_used=0 faults=1\n"
+            "amdgpu: 01:00.0 renderD128 active (GFX0 + SDMA0 + IH + VM_CONTEXT1, bm=1)\n"
+            "uid=1000 renderer=AMD Radeon RX 570 Series (radeonsi, polaris10, ACO, DRM 3.35, 0.1)\n"
+            + draws * 100
+            + "polaris-egl-test PASS cycles=100\n"
+            "amdgpu: 01:00.0 renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) gfx=Ok(()) sdma=Ok(()) vram_used=0 pt_used=0 faults=1\n"
+        )
+
+    def test_valid_stage9_capture(self):
+        self.check_mesa(self.log)
+
+    def test_rejects_leaks_bad_faults_and_missing_markers(self):
+        for bad in (
+            self.log.replace("STAGE9: libdrm BO+CS PASS", "missing"),
+            self.log.replace("uid=1001 ", "uid=1000 "),
+            self.log.replace("ACO,", "LLVM,"),
+            self.log.replace("addr=0x800000", "addr=0x900000"),
+            self.log.replace("vmid=2", "vmid=0"),
+            self.log.replace("vram_used=0 pt_used=0 faults=1", "vram_used=4096 pt_used=0 faults=1"),
+            self.log.replace("bm=0 pending=0", "bm=1 pending=0", 1),
+            self.log + "amdgpu: 01:00.0 renderD128 active (GFX0)\n",
+            self.log + "kernel panic: test\n",
+        ):
+            with self.assertRaises(ValueError):
+                self.check_mesa(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

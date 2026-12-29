@@ -918,3 +918,67 @@ SDMA copies full BGRX frames into guarded VRAM and DCE flips at vblank.
    function with the full address and live `setpci` value for register `0.l`,
    followed by the GPU's `lspci -vv` Control and DevSta lines. A reset
    confirmation alone cannot establish that the card is accessible.
+
+## Stage 9 offscreen RadeonSI EGL via DRM render node
+
+Stage 9 adds an opt-in DRM render node (`/dev/dri/renderD128`, char major 226,
+minor 128) gated on `saeos.amdgpu=render` alongside the Stage 8 native display
+mode (`saeos.amdgpu=display`). Hardware remains quiescent (`bm=0`) when no
+client holds `/dev/dri/renderD128`, and auto-quiesces with a clean BACO/POST
+cycle when the last client closes.
+
+```sh
+make polaris-mesa-test-iso FIRMWARE_OFFLINE=1
+sha256sum target/graphics/mesa.iso
+```
+
+The lab-only image stays separate from the default and Sway images. It bundles
+upstream `libdrm` 2.4.124 (`amdgpu`), `libelf` (`elfutils` 0.192), and Mesa
+25.0.7 compiled with `-Dgallium-drivers=radeonsi -Dllvm=disabled -Degl=enabled
+-Dgles2=enabled -Dgbm=disabled -Dglx=disabled` (ACO shader compiler, no userspace
+`libLLVM`), plus three verification binaries:
+
+- `/bin/render-test`: kernel UAPI suite covering `/sys/dev/char/226:128/device/*`
+  discovery, `DRM_IOCTL_VERSION`, `DRM_IOCTL_GET_CAP`, `DRM_AMDGPU_INFO`
+  (including whitelisted Polaris10 MMR reads), VRAM and strict 39-bit Intel
+  vIOMMU GTT BOs, 2-level per-client GPUVM (`VMID 1..=15`), GFX8 + SDMA0
+  indirect-buffer execution, binary `SYNCOBJ`, concurrent 2-client isolation,
+  intentional bad-VA (`0x800000`) GPUVM fault guilt isolation, and abrupt
+  `SIGKILL` teardown with zero leaked VRAM/PTs.
+- `/bin/drm-test`: upstream `libdrm_amdgpu` device discovery, BO allocation,
+  GPUVA mapping, CPU mapping, and GFX8 command submission plus `open_memstream`
+  and `F_DUPFD_QUERY` checks.
+- `/bin/egl-test` (and setuid-1001 `/bin/egl-peer`): surfaceless EGL + GLES2
+  rendering on RadeonSI ACO verifying magenta clear (`[255, 0, 255, 255]`),
+  asymmetric RGB triangle (within 1 UNORM8 step), and textured quad readbacks
+  across two concurrent ordinary users (UIDs 1000 and 1001) and 100 context
+  create/destroy cycles.
+
+### Isolation and memory safety
+
+- VRAM is partitioned into CPU-visible BAR0 (`[64 KiB..228 MiB)`), a kernel-only
+  GPUVM page-table pool (`[228..244 MiB)`), reserved VMID0 GART/ring/SMU/scratch
+  storage (`[244..256 MiB)`), and invisible GPU VRAM (`[256 MiB..driver_start)`).
+  The top AtomBIOS driver/firmware reservations and low 64 KiB ROM shadow are
+  excluded from user allocation.
+- Each render fd gets a private 2-level GPUVM address space (`[64 KiB..8 GiB)`)
+  dynamically bound to hardware VMIDs `1..=15`; VMID 0 remains kernel-only.
+- GTT BOs require strict 39-bit Intel vIOMMU DMA mappings and keep their backing
+  frames and DMA mappings pinned until all VMAs, GPUVM PTEs, and in-flight
+  fences retire.
+
+### Offline checks
+
+```sh
+make host-test
+cargo miri test -p host-tests amdgpu_
+make kani-scanout kani-gpuvm
+make c-sdk-test
+python3 -m unittest scripts/test_polaris.py
+```
+
+Validate each live RX 570 qualification capture with
+`python3 scripts/polaris-mesa-check.py CAPTURE.serial` and pair five consecutive
+runs on one frozen image with Debian 13 (8 GiB VRAM + RadeonSI magenta) and
+`scripts/polaris-handoff.py`, followed by one regression each of `display`
+(Sway), `hdmi-flip`, `triangle-irq`, `compute`, and `irq`.

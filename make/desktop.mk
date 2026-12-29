@@ -44,3 +44,17 @@ polaris-sway-test-iso: polaris-firmware initramfs-sway-test
 	$(MKINITRAMFS) build target/polaris/overlay.toml --add-manifest target/polaris/flip.toml -o target/polaris/display.cpio
 	cat $(DESKTOP_DIR)/sway.cpio target/polaris/display.cpio >target/polaris/sway.cpio
 	CMDLINE='loglevel=info saeos.amdgpu=display' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) target/polaris/sway.cpio target/polaris/sway.iso
+
+# Lab-only RadeonSI offscreen image. The desktop sysroot supplies zlib and expat.
+GRAPHICS_DIR := target/graphics
+.PHONY: polaris-mesa-ports polaris-mesa-test-iso
+polaris-mesa-ports: sway-ports
+	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash sources/ports/llvm/build.sh $(C_SDK) $(C_PORTS)/distfiles $(GRAPHICS_DIR)/llvm graphics
+	SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/graphics/build.sh $(C_SDK) $(C_PORTS)/distfiles $(GRAPHICS_DIR) $(DESKTOP_DIR)/sysroot
+
+polaris-mesa-test-iso: polaris-firmware userspace polaris-mesa-ports
+	+$(KERNEL_MAKE) bios FEATURES='$(FEATURES),amdgpu,iommu'
+	+$(KERNEL_MAKE) uefi FEATURES='$(FEATURES),amdgpu,iommu'
+	bash scripts/polaris-mesa-image.sh $(GRAPHICS_DIR) $(C_SDK)
+	$(MKINITRAMFS) build initramfs.toml --add-manifest target/polaris/overlay.toml --add-manifest sources/ports/wayland/wayland-runtime-base.toml --add-manifest $(GRAPHICS_DIR)/mesa.toml -o $(GRAPHICS_DIR)/mesa.cpio
+	CMDLINE='loglevel=info saeos.amdgpu=render' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(GRAPHICS_DIR)/mesa.cpio $(GRAPHICS_DIR)/mesa.iso
