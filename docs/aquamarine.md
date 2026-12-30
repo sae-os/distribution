@@ -2,7 +2,8 @@
 
 [Aquamarine](https://github.com/hyprwm/aquamarine) is the library through which
 Hyprland uses displays and input devices. The port gives it a SaeOS backend, so
-it needs no KMS, libinput, libseat or udev. It does not include Hyprland.
+it needs no KMS, libinput, libseat or udev. [Hyprland](hyprland.md) is a port of
+its own.
 
 The pinned versions are Aquamarine 0.16.0 and hyprutils 0.14.5. Both use the
 shared C++ runtime from `sources/ports/cxx`, which has exceptions.
@@ -59,4 +60,3 @@ the backend shows the last frame again and asks for a new one.
 - The kernel does not report refresh rates or monitor names. Modes claim 60 Hz.
   VirtIO finishes a frame at once, so the backend paces it at that rate.
 - The seat reports three mouse buttons and no wheel.
-- Libraries stay loaded. The C++ runtime does not support unloading them yet.

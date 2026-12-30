@@ -1,0 +1,63 @@
+# Hyprland on SaeOS
+
+[Hyprland](https://hypr.land) 0.57.2 runs on the RX 570 of the
+[hardware lab](polaris.md), on top of the [Aquamarine](aquamarine.md) backend.
+Its animations, blur, shadows and rounded corners run at 60 frames per second
+in 1280x720, and frames reach the display without a copy.
+
+![Hyprland with foot](images/hyprland.png)
+
+## Build and test
+
+```sh
+make hyprland-ports        # target/hyprland/sysroot
+make hyprland-test         # load it and check the config in QEMU
+make polaris-hyprland-iso  # target/hyprland/hyprland.iso, for the lab
+```
+
+QEMU has no renderer with OpenGL ES 3.2, so `hyprland-test` does not start the
+compositor. The ISO needs ImageMagick on the host, which makes the wallpaper
+small enough for a CD that boots with UEFI.
+
+`sources/ports/hypr/hyprland.sh` pins and checks every source archive. Besides
+Hyprland, it builds hyprlang, hyprgraphics, hyprcursor, Lua 5.5, re2, muParser,
+Little CMS, glslang, libzip, glaze, toml++ and grim. The image has their
+licenses in `/usr/share/licenses`.
+
+## Use it
+
+Log in on `tty1` or `tty2` and run `start-hyprland`. After a crash, this starts
+Hyprland again in safe mode with the config of the image. Leave it and start it
+again to use your own. A report is in `~/.cache/hyprland` if Hyprland ended
+itself with `abort`. SaeOS has no handlers for SIGSEGV yet, so a memory error
+leaves none.
+
+The config is `/etc/xdg/hypr/hyprland.lua`. Copy it to
+`~/.config/hypr/hyprland.lua` to change it, then run `hyprctl reload`.
+
+| Keys | Action |
+| --- | --- |
+| Super+Return | Open foot |
+| Super+Shift+Q | Close the window |
+| Super+arrows or H, J, K, L | Move the focus, with Shift the window |
+| Super+1 to 9 | Go to a workspace, with Shift take the window along |
+| Super+V, F, T | Float, fullscreen, turn the split |
+| Super+S | Show the scratchpad, with Shift put the window there |
+| Super and a mouse button | Move the window (left) or resize it (right) |
+| Super+Shift+C, E | Reload the config, leave Hyprland |
+
+`grim picture.png` takes a screenshot.
+
+## Differences
+
+The patches leave out what SaeOS has no library or kernel interface for.
+
+- No XWayland, `hyprpm`, hyprpaper or dialogs from hyprland-guiutils.
+- The config is not watched, as there is no inotify.
+- No cursor themes. The pointer is the one that is built into Hyprland.
+- Images can be PNG or BMP. There is no JPEG, WebP, GIF, AVIF or SVG.
+- No libinput settings such as acceleration, no touchpads and no mouse wheel.
+- No bell, input capture, DRM leases or gsettings.
+- Keymaps use the first text format, which libxkbcommon 1.7 knows.
+- The [limits of the backend](aquamarine.md#limits) apply: one mode at 60 Hz, no
+  cursor plane, gamma, HDR or adaptive sync.

@@ -4,6 +4,7 @@
 - [Using SaeOS](usage.md) covers the console, accounts, initramfs, kernel arguments, and networking.
 - [Native display API](display-api.md) covers output discovery, modesetting, and scanout buffers.
 - [Aquamarine](aquamarine.md) covers the SaeOS backend for Hyprland's display library.
+- [Hyprland](hyprland.md) covers the port, its keys and what it leaves out.
 - [Sway and foot](sway.md) covers the opt-in unprivileged desktop and its QEMU tests.
 - [Development](development.md) covers checks, debugging, source layout, and contributing.
 - [Polaris hardware lab](polaris.md) covers optional firmware and Proxmox testing.
