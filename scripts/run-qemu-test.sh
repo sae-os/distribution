@@ -109,7 +109,8 @@ fi
 if [ -n "${QEMU_TEST_EXPECT:-}" ]; then
     while IFS= read -r marker; do
         [ -z "$marker" ] && continue
-        if ! tr -d '\r' < "$LOG_FILE" | grep -aqE "$marker"; then
+        # Without -q: leaving early would end tr with SIGPIPE, a failure here.
+        if ! tr -d '\r' < "$LOG_FILE" | grep -aE "$marker" >/dev/null; then
             echo "qemu-test: expected log line missing: $marker" >&2
             exit 1
         fi
