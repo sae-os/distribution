@@ -1109,6 +1109,9 @@ implement those operations.
 
 - `/bin/sync-test` checks binary sync objects, including signals from another
   thread on an idle GPU and a wait longer than five seconds.
+- `/bin/implicit-test [frames]` checks that the kernel orders jobs of two
+  processes that share a buffer, on every pair of engines. It ends with a
+  control without ordering, which must fail.
 - `/bin/vk-test [cycles]` checks a transfer, a triangle readback and timeline
   ordering. `/bin/vk-test stress` runs two users on RADV beside a RadeonSI
   client.
