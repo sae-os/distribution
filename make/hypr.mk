@@ -37,3 +37,44 @@ hypr-test: hypr-test-image
 polaris-hypr-iso: polaris-vulkan-sway-iso hypr-test-image
 	cat $(DESKTOP_DIR)/sway.cpio $(GL_DESKTOP_DIR)/gl-overlay.cpio $(VULKAN_DIR)/vk.cpio $(HYPR_DIR)/test/image.cpio | gzip -6 > $(HYPR_DIR)/hypr.gz
 	CMDLINE='loglevel=info saeos.amdgpu=desktop' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(HYPR_DIR)/hypr.gz $(HYPR_DIR)/hypr.iso
+
+# Hyprland with hyprctl and grim. It needs a GPU with OpenGL ES 3.2, so QEMU
+# only checks that it loads and accepts the config of the image.
+HYPRLAND_DIR := target/hyprland
+HYPRLAND_SHARE := $(HYPRLAND_DIR)/sysroot/usr/share/hypr
+.PHONY: hyprland-ports hyprland-wallpaper hyprland-test polaris-hyprland-iso
+hyprland-ports: hypr-ports
+	SAEOS_CLANG=$(SAEOS_CLANG) bash $(HYPR_SRC)/hyprland.sh $(C_SDK) $(C_PORTS)/distfiles $(CXX_DIR)/stage $(HYPR_DIR) $(HYPRLAND_DIR)
+
+# The original is too large for a CD that boots with UEFI.
+hyprland-wallpaper: hyprland-ports
+	magick $(HYPRLAND_SHARE)/wall1.png -resize '1280x720^' -strip $(HYPRLAND_DIR)/wall1.png
+
+# $1: output, $2: options for the images that come before it
+define hyprland-image
+	mkdir -p $(HYPRLAND_DIR)/$1
+	python3 $(HYPR_SRC)/image.py $2 \
+		--file $(HYPR_SRC)/hyprland.lua=/etc/xdg/hypr/hyprland.lua \
+		--file $(HYPRLAND_DIR)/wall1.png=/usr/share/hypr/wall1.png \
+		--file $(HYPRLAND_SHARE)/lockdead.png=/usr/share/hypr/lockdead.png \
+		--file $(HYPRLAND_SHARE)/lockdead2.png=/usr/share/hypr/lockdead2.png \
+		$(CXX_DIR)/stage $(HYPRLAND_DIR)/sysroot $(HYPRLAND_DIR)/$1 Hyprland start-hyprland hyprctl grim
+	$(MKINITRAMFS) build $(HYPRLAND_DIR)/$1/image.toml -o $(HYPRLAND_DIR)/$1/image.cpio
+endef
+
+hyprland-test: hyprland-wallpaper hypr-test-image initramfs-sway-test
+	$(call hyprland-image,test,--base $(DESKTOP_DIR)/sway.cpio --base $(HYPR_DIR)/test/image.cpio)
+	cat $(DESKTOP_DIR)/sway.cpio $(HYPR_DIR)/test/image.cpio $(HYPRLAND_DIR)/test/image.cpio > $(HYPRLAND_DIR)/test/all.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),$(DESKTOP_FEATURES),user-test'
+	CMDLINE='init=/test/run -- hyprland' INITRAMFS=$(HYPRLAND_DIR)/test/all.cpio \
+	QEMU_TEST_EXPECT="$$(printf '%s\n' 'config ok' 'aq-test: all PASS')" \
+		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) $(HYPR_QEMU)
+
+# Lab only. Page faults are much slower in the debug kernel, and with them the
+# start of Hyprland.
+polaris-hyprland-iso: polaris-gl-sway-iso hyprland-wallpaper
+	+$(KERNEL_MAKE) bios PROFILE=$(DEV_KERNEL_PROFILE) FEATURES='$(FEATURES),amdgpu,iommu'
+	+$(KERNEL_MAKE) uefi PROFILE=$(DEV_KERNEL_PROFILE) FEATURES='$(FEATURES),amdgpu,iommu'
+	$(call hyprland-image,overlay,--base $(DESKTOP_DIR)/sway.cpio --base $(GL_DESKTOP_DIR)/gl-overlay.cpio)
+	cat $(DESKTOP_DIR)/sway.cpio $(GL_DESKTOP_DIR)/gl-overlay.cpio $(HYPRLAND_DIR)/overlay/image.cpio | gzip -9 > $(HYPRLAND_DIR)/hyprland.gz
+	CMDLINE='loglevel=info saeos.amdgpu=desktop' ./scripts/make-iso.sh $(call kernel-file,bios,$(DEV_KERNEL_PROFILE)) $(call kernel-file,uefi,$(DEV_KERNEL_PROFILE)) $(HYPRLAND_DIR)/hyprland.gz $(HYPRLAND_DIR)/hyprland.iso
