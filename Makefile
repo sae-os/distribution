@@ -21,6 +21,7 @@ include make/netboot.mk
 include make/ports.mk
 include make/tests/crypto.mk
 include make/desktop.mk
+include make/hypr.mk
 include make/tests/desktop.mk
 include make/clean.mk
 include make/help.mk

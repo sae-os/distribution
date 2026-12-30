@@ -98,7 +98,10 @@ elif mode == "key-steps":
             wait_for_marker(marker)
             time.sleep(0.3)
             for key in keys.split():
-                monitor.sendall(f"sendkey {key}\n".encode())
+                command = "sendkey " + key
+                if key.startswith("mouse_"):  # mouse_move:DX:DY or mouse_button:MASK
+                    command = key.replace(":", " ")
+                monitor.sendall(f"{command}\n".encode())
                 time.sleep(0.15)
                 try:
                     monitor.recv(65536)
