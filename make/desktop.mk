@@ -73,3 +73,15 @@ polaris-gl-sway-iso: polaris-firmware initramfs-sway-test polaris-gl-sway-ports
 	$(MKINITRAMFS) build target/polaris/overlay.toml --add-manifest $(GL_DESKTOP_DIR)/gl-sway.toml -o $(GL_DESKTOP_DIR)/gl-overlay.cpio
 	cat $(DESKTOP_DIR)/sway.cpio $(GL_DESKTOP_DIR)/gl-overlay.cpio | gzip -6 > $(GL_DESKTOP_DIR)/gl-sway.cpio.gz
 	CMDLINE='loglevel=info saeos.amdgpu=desktop' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(GL_DESKTOP_DIR)/gl-sway.cpio.gz $(GL_DESKTOP_DIR)/gl-sway.iso
+
+# Keep the Vulkan driver and applications out of the regular Sway image.
+VULKAN_DIR := target/vulkan
+.PHONY: polaris-vulkan-ports polaris-vulkan-sway-iso
+polaris-vulkan-ports: polaris-mesa-ports
+	SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/graphics/build-vulkan.sh $(C_SDK) $(C_PORTS)/distfiles $(GRAPHICS_DIR) $(VULKAN_DIR) $(DESKTOP_DIR)
+
+polaris-vulkan-sway-iso: polaris-gl-sway-iso polaris-vulkan-ports
+	SAEOS_CLANG=$(SAEOS_CLANG) bash scripts/polaris-vulkan-image.sh $(VULKAN_DIR) $(C_SDK)
+	$(MKINITRAMFS) build $(VULKAN_DIR)/vk.toml -o $(VULKAN_DIR)/vk.cpio
+	cat $(DESKTOP_DIR)/sway.cpio $(GL_DESKTOP_DIR)/gl-overlay.cpio $(VULKAN_DIR)/vk.cpio | gzip -6 > $(VULKAN_DIR)/vk.gz
+	CMDLINE='loglevel=info saeos.amdgpu=desktop' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(VULKAN_DIR)/vk.gz $(VULKAN_DIR)/vk.iso
