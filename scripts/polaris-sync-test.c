@@ -33,7 +33,10 @@ int main(void) {
     assert(!drmSyncobjCreate(fd, DRM_SYNCOBJ_CREATE_SIGNALED, &handles[1]));
     /* An idle GPU raises no interrupts, so only the signal can end these waits. */
     uint32_t first = 99;
-    assert(!drmSyncobjWait(fd, handles, 2, 0, 0, &first) && first == 1);
+    /* Nothing was submitted to the first object. That is an error by default. */
+    assert(drmSyncobjWait(fd, handles, 2, 0, 0, &first) == -EINVAL);
+    assert(!drmSyncobjWait(fd, handles, 2, 0, DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT, &first));
+    assert(first == 1);
     unsigned all = DRM_SYNCOBJ_WAIT_FLAGS_WAIT_ALL | DRM_SYNCOBJ_WAIT_FLAGS_WAIT_FOR_SUBMIT;
     assert(drmSyncobjWait(fd, handles, 2, 0, all, NULL) == -ETIME);
     int64_t start = now();

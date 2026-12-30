@@ -11,6 +11,7 @@ done
 "$cc" -O2 -Wall -Werror -I"$R" scripts/polaris-vulkan-test.c -lvulkan -o "$R/vk-test"
 "$cc" -O2 -Wall -Werror -I"$p/include/libdrm" scripts/polaris-sync-test.c -ldrm -o "$R/sync-test"
 "$cc" -O2 -Wall -Werror -I"$p/include/libdrm" scripts/polaris-implicit-test.c -ldrm_amdgpu -ldrm -o "$R/implicit-test"
+"$cc" -O2 -Wall -Werror -I"$p/include/libdrm" scripts/polaris-fence-test.c -ldrm -o "$R/fence-test"
 entry() {
     printf '[[file]]\nsource="%s"\ntarget="%s"\nmode=0o%s\n' "$1" "$2" "$3"
 }
@@ -20,7 +21,7 @@ entry() {
         entry "$R/$f" "/usr/lib/$f" 755
     done
     entry "$p/share/vulkan/icd.d/radeon_icd.x86_64.json" /usr/share/vulkan/icd.d/radeon.json 644
-    for f in vk-test sync-test implicit-test vulkaninfo vkcube; do
+    for f in vk-test sync-test implicit-test fence-test vulkaninfo vkcube; do
         entry "$R/$f" "/bin/$f" 755
     done
     entry "$R/vk-test" /bin/vk-peer 4755
