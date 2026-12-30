@@ -258,8 +258,9 @@ fn states() -> Result<()> {
     let Fork::Parent(pid) = process::fork()? else {
         libsaeos::close(release);
         libsaeos::read(wait, &mut [0]);
+        // The parent's polling can take most of a single CPU meanwhile.
         let start = time::now();
-        while time::now() - start < 60_000_000 {
+        while time::now() - start < 200_000_000 {
             core::hint::spin_loop();
         }
         process::exit(3)
