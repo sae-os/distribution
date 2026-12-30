@@ -98,6 +98,22 @@ c-sdk-test: c-sdk headers_check
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/linux -- 2' QEMU_TEST_EXPECT='saeos C linux: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
 
+# Shared libunwind, libc++abi and libc++ with exceptions, for C++ ports.
+CXX_DIR := target/cxx
+CXX_TEST = INITRAMFS=$(CXX_DIR)/test/image.cpio QEMU_TEST_EXPECT='saeos cxx runtime: PASS' ./scripts/run-qemu-test.sh
+.PHONY: cxx-port cxx-test
+cxx-port: dynamic-sdk
+	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash sources/ports/cxx/build.sh $(C_SDK) $(C_PORTS)/distfiles $(CXX_DIR)
+
+cxx-test: cxx-port
+	bash sources/ports/cxx/test/build.sh $(C_SDK) $(CXX_DIR)/stage $(CXX_DIR)/test
+	$(MKINITRAMFS) build $(CXX_DIR)/test/image.toml -o $(CXX_DIR)/test/image.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test'
+	CMDLINE='init=/test/unwind-first' $(CXX_TEST) $(BIOS_TEST_IMAGE) -m 1G -smp 4
+	CMDLINE='init=/test/libc-first' $(CXX_TEST) $(BIOS_TEST_IMAGE) -m 1G -smp 4
+	CMDLINE='init=/test/unwind-first' $(CXX_TEST) $(UEFI_TEST_IMAGE) -m 1G -smp 4
+
 nasm-port make-port: %-port: c-sdk
 	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash $(C_SDK_SRC)/build-port.sh $* $(C_SDK) $(C_PORTS)
 	./scripts/check-user-elf.sh $(C_PORTS)/bin/$*
