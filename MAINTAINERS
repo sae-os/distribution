@@ -83,6 +83,10 @@ F:	scripts/polaris-notices.py
 F:	scripts/polaris-render-test.c
 F:	scripts/polaris-render.py
 F:	scripts/polaris-shaders.py
+F:	scripts/polaris-sync-test.c
+F:	scripts/polaris-vulkan-check.py
+F:	scripts/polaris-vulkan-image.sh
+F:	scripts/polaris-vulkan-test.c
 F:	scripts/polaris-wl-gl.c
 F:	scripts/polaris_frames.py
 F:	shaders/polaris/

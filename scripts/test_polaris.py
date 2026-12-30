@@ -625,5 +625,42 @@ class DesktopCheckTests(unittest.TestCase):
                 self.check_desktop(bad)
 
 
+class VulkanCheckTests(unittest.TestCase):
+    def setUp(self):
+        self.check = runpy.run_path("scripts/polaris-vulkan-check.py")["check"]
+        quiesced = "renderD128 quiesced bm=0 pending=0 ih=Ok(Some(())) vram_used=0 pt_used=0 faults=0\n"
+        self.log = (
+            "amdgpu: 01:00.0 unified desktop registered (renderD128 + HDMI zero-copy, bm=0)\n"
+            "STAGE11 syncobj PASS\n"
+            "STAGE11 triangle and timeline PASS\n"
+            "STAGE11 transfer 4096 bytes PASS\n"
+            "STAGE11 Vulkan PASS cycles=1\n"
+            "STAGE11 concurrent users PASS\n"
+            "\tdriverID           = DRIVER_ID_MESA_RADV\n"
+            "amdgpu: first desktop scanout active mode=vram-dmabuf elapsed_us=41418\n"
+            "saeos:/home/sae$ /bin/vkcube --wsi wayland --c 300\n"
+            "Selected GPU 0: AMD Radeon RX 570 Series (RADV POLARIS10), type: DiscreteGpu\n"
+            "saeos:/home/sae$ echo status=$?\n"
+            "status=0\n"
+            "amdgpu: DCE CRTC0 teardown complete crtcs=idle\n" + quiesced
+        )
+
+    def test_valid_capture(self):
+        self.check(self.log)
+
+    def test_rejects_failures(self):
+        for bad in (
+            self.log.replace("DRIVER_ID_MESA_RADV", "DRIVER_ID_MESA_LLVMPIPE"),
+            self.log.replace("status=0", "status=132"),
+            self.log.replace("STAGE11 syncobj PASS\n", ""),
+            self.log.replace("STAGE11 concurrent users PASS\n", ""),
+            self.log.replace("vram_used=0", "vram_used=4096"),
+            self.log + "[pid 53 'init'] killed by SIGILL: INVALID OPCODE (#UD)\n",
+            self.log + "cube.c:1327: demo_draw: assertion '!err' failed\n",
+        ):
+            with self.assertRaises(ValueError):
+                self.check(bad)
+
+
 if __name__ == "__main__":
     unittest.main()

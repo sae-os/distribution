@@ -1069,3 +1069,57 @@ application code and build inputs needed to relink with a modified libelf.
 See section 4 of `elfutils/COPYING-LGPLV3` in the installed notices.
 Also account for the bootloader and other copyleft components in the ISO.
 The notice files alone do not supply corresponding source.
+
+## Stage 11 Vulkan on the accelerated desktop
+
+Stage 11 ports upstream Mesa RADV 25.0.7 with ACO, and the Khronos loader,
+`vulkaninfo` and `vkcube` 1.4.304. Applications find the driver through
+`/usr/share/vulkan/icd.d/radeon.json` and submit through
+`/dev/dri/renderD128`. Sway keeps its GLES2 renderer and composites the
+Vulkan client's DMA-BUFs into its own VRAM scanout.
+
+```sh
+make polaris-vulkan-sway-iso FIRMWARE_OFFLINE=1
+sha256sum target/vulkan/vk.iso
+```
+
+Boot with the Stage 10 desktop lab setup. In `foot`, run
+`vulkaninfo --summary` or `vkcube --wsi wayland`.
+
+### Synchronization
+
+The render node reports binary sync objects without native timelines, so
+RADV emulates timeline semaphores in userspace. That relies on these rules.
+
+- A wait ends when another thread signals the object. A signal raises no
+  GPU interrupt, so it has its own event count next to the interrupt count.
+- An expired wait returns `ETIME`. Mesa treats any other error as a fault.
+- Waits honor the caller's deadline. An object with no submitted work can
+  wait forever and stays killable. If its work is on a ring and no fence
+  completes for five seconds, the wait returns `EIO`.
+- A submission waits for its dependencies before it is queued, up to five
+  seconds. Mesa's submit thread handles wait-before-signal.
+- An empty queue submission waits for the queue and its dependencies, then
+  signals. SaeOS has no sync-file merging.
+
+The port reports no sparse binding or residency. The kernel does not
+implement those operations.
+
+### Verification
+
+- `/bin/sync-test` checks binary sync objects, including signals from another
+  thread on an idle GPU and a wait longer than five seconds.
+- `/bin/vk-test [cycles]` checks a transfer, a triangle readback and timeline
+  ordering. `/bin/vk-test stress` runs two users on RADV beside a RadeonSI
+  client.
+
+Run `python3 scripts/polaris-vulkan-check.py CAPTURE.log` on each capture,
+then pair it with the Debian reference. SaeOS `sh` expands `$?` before it
+runs a line, so put `echo status=$?` on its own line.
+
+The Vulkan overlay installs the loader, tools, headers and volk notices next
+to the Mesa ones. RADV also links the modified libelf statically, so the
+Stage 10 redistribution requirements apply to `libvulkan_radeon.so` too.
+
+This is lab bring-up evidence. It does not claim Vulkan conformance or
+general application compatibility.
