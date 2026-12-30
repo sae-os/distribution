@@ -19,6 +19,10 @@ shell. Programs live in [`userspace/`](../userspace/) and build with
 
 In a logged-in shell, Ctrl-C interrupts the foreground command and returns
 to the prompt with status `130`. At the prompt it clears the current line.
+Ctrl-Z stops the foreground command; `jobs`, `fg` and `bg` list and continue
+stopped ones. Text typed or pasted while a command runs is echoed right away
+and kept for the next program that reads. Run `reset` if a program leaves the
+terminal in a strange state.
 
 The boot image defines accounts in `/etc/passwd` and group membership in
 `/etc/group`. Set the console account in `/etc/saeos/console-user` and

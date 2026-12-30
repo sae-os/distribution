@@ -34,7 +34,7 @@ pub(super) fn run() -> i32 {
 }
 
 fn job_control_and_dev_tty() {
-    use libsaeos::signal::{SIGCONT, SIGQUIT, SIGTSTP};
+    use libsaeos::signal::{SIGCONT, SIGQUIT, SIGTSTP, SIGTTIN, SIGTTOU};
 
     // 1. /dev/tty returns ENXIO without a controlling terminal, then works after TIOCSCTTY.
     let (master, slave, _) = pair(0);
@@ -79,8 +79,17 @@ fn job_control_and_dev_tty() {
                 time::sleep(20 * MS);
             }
         });
-        // Wait for worker to stop on Ctrl-Z (SIGTSTP).
         let worker_u64 = worker as u64;
+        // A background process may not take the terminal. Once it is in the
+        // foreground, the call it was stopped in succeeds.
+        let (stopped_pid, st) = process::wait_options(worker, process::WUNTRACED)
+            .unwrap()
+            .unwrap();
+        assert_eq!((stopped_pid, st.stopped()), (worker_u64, Some(SIGTTOU)));
+        tty::set_foreground_group(slave, worker as i32).unwrap();
+        process::kill(-worker, SIGCONT).unwrap();
+
+        // Wait for worker to stop on Ctrl-Z (SIGTSTP).
         let (stopped_pid, st) = process::wait_options(worker, process::WUNTRACED)
             .unwrap()
             .unwrap();
@@ -118,6 +127,40 @@ fn job_control_and_dev_tty() {
     }
     time::sleep(20 * MS);
     assert_eq!(write(master, b"\x1c"), 1); // Ctrl-\ -> SIGQUIT
+    assert_eq!(wait_for(session, FAILURE), 0);
+    close(master);
+
+    // A shell that lost the terminal to a job that has ended must notice
+    // typing, or it would wait forever.
+    let (master, slave, _) = pair(0);
+    let session = spawn(|| {
+        close(master);
+        process::setsid().unwrap();
+        tty::attach_controlling(slave).unwrap();
+        for signal in [SIGTTIN, SIGTTOU] {
+            signal::set_action(signal, Disposition::Ignore, SignalSet::EMPTY).unwrap();
+        }
+        let job = spawn(|| {
+            process::setpgid(0, 0).unwrap();
+            tty::set_foreground_group(slave, process::id() as i32).unwrap();
+            0
+        });
+        assert_eq!(wait_for(job, FAILURE), 0);
+        assert_eq!(write(slave, b"R"), 1);
+        let mut entries = [PollFd::new(slave as i32, POLLIN)];
+        assert_eq!(descriptor::poll(&mut entries, 5000), Ok(1));
+        let mut line = [0u8; 4];
+        assert_eq!(read(slave, &mut line), -i64::from(Errno::EIO.0));
+        tty::set_foreground_group(slave, process::id() as i32).unwrap();
+        assert_eq!(read(slave, &mut line), 3);
+        assert_eq!(&line[..3], b"hi\n");
+        close(slave);
+        0
+    });
+    close(slave);
+    assert_eq!(read(master, &mut m), 1);
+    assert_eq!(&m, b"R");
+    assert_eq!(write(master, b"hi\n"), 3);
     assert_eq!(wait_for(session, FAILURE), 0);
     close(master);
 

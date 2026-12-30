@@ -656,8 +656,9 @@ license files are installed under `/usr/share/licenses/llvm`.
 
 The BIOS and UEFI development images include GNU Bash 5.3.20. From the
 normal SaeOS prompt, start it with `/bin/bash` or run a script with
-`/bin/bash script.bash`. This port enables Bash scripting in the C locale.
-Readline, job control, process substitution, command timing, network
+`/bin/bash script.bash`. This port has Readline, job control
+(`Ctrl+Z`, `jobs`, `fg` and `bg`), and UTF-8 editing in the `C.UTF-8` locale
+that login sessions use. Process substitution, command timing, network
 redirections, translations, and loadable builtins are disabled.
 
 To rebuild Bash inside SaeOS, start in a writable directory that has no

@@ -117,6 +117,11 @@ target = "/bin/clear"
 mode = 0o755
 
 [[file]]
+source = "target/x86_64-saeos/release/reset"
+target = "/bin/reset"
+mode = 0o755
+
+[[file]]
 source = "target/x86_64-saeos/release/chvt"
 target = "/bin/chvt"
 mode = 0o755

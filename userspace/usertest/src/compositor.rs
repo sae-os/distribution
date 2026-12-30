@@ -113,6 +113,7 @@ pub fn client(side: &[u8]) -> i32 {
 }
 
 fn check_foreground_revocation(terminal: u32) {
+    use libsaeos::signal::{self, Disposition, SIGTTOU, SignalSet};
     let seat = GraphicalSeat::acquire(terminal).unwrap();
     assert_eq!(seat.wait_event().unwrap(), SeatEvent::Activated);
     let group = tty::foreground_group(terminal).unwrap();
@@ -129,6 +130,8 @@ fn check_foreground_revocation(terminal: u32) {
     };
     raw::close(reader);
     process::setpgid(child as i32, child as i32).unwrap();
+    // Like a shell, take the terminal back from the background later.
+    signal::set_action(SIGTTOU, Disposition::Ignore, SignalSet::EMPTY).unwrap();
     tty::set_foreground_group(terminal, child as i32).unwrap();
     assert!(matches!(seat.open_gpu(0), Err(Errno::EACCES)));
     assert!(matches!(
@@ -139,6 +142,7 @@ fn check_foreground_revocation(terminal: u32) {
     raw::close(writer);
     assert!(process::wait(Some(child)).unwrap().1.success());
     tty::set_foreground_group(terminal, group).unwrap();
+    signal::set_action(SIGTTOU, Disposition::Default, SignalSet::EMPTY).unwrap();
 }
 
 pub fn backlog() -> i32 {

@@ -170,6 +170,44 @@ def console_interrupts(guest, prompt):
     line(guest.command("echo still-foreground", prompt), b"still-foreground")
 
 
+def terminal_input(guest, prompt):
+    """Stopping a command, typing while one runs, and editing a wrapped line."""
+    guest.send(b"sleep 60\r")
+    guest.expect(b"sleep 60")
+    time.sleep(0.3)
+    guest.send(b"\x1a")
+    assert b"Stopped" in guest.expect(prompt, timeout=5)
+    guest.send(b"fg\r")
+    guest.expect(b"\nsleep 60")
+    time.sleep(0.3)
+    guest.send(b"\x03")
+    guest.expect(prompt, timeout=5)
+
+    # The echo must come before the command ends and the shell reads again.
+    guest.send(b"sleep 3\r")
+    guest.expect(b"sleep 3")
+    time.sleep(0.3)
+    started = time.monotonic()
+    guest.send(b"echo typed-early\r")
+    guest.expect(b"echo typed-early", timeout=2)
+    assert time.monotonic() - started < 2, "typing was not echoed while a command ran"
+    line(guest.expect(b"\ntyped-early\r\n" + prompt) + b"\ntyped-early", b"typed-early")
+
+    # Output reaches the serial port as written, even bytes that are not UTF-8.
+    guest.send(b"cat\r")
+    guest.expect(b"cat")
+    time.sleep(0.3)
+    guest.send(b"\xff\xc3\xa9\x80\r")
+    guest.expect(b"\n\xff\xc3\xa9\x80\r\n", timeout=5)
+    guest.send(b"\x04")
+    guest.expect(prompt, timeout=5)
+
+    # Backspace crosses the right margin of the 80-column terminal.
+    guest.send(b"echo " + b"w" * 80 + b"\x7f" * 77)
+    time.sleep(0.5)
+    line(guest.command("", prompt), b"www")
+
+
 def expect_file(guest, prompt, path, expected):
     deadline = time.monotonic() + 6
     while True:
@@ -284,6 +322,7 @@ def main(base, runner):
             line(output, b"login: autologin requires UID 0")
             line(guest.command("echo $?", prompt), b"1")
             console_interrupts(guest, prompt)
+            terminal_input(guest, prompt)
             output = guest.command("logout", b"login: ")
             assert prompt not in output, "logout started another autologin shell"
             sign_in(guest, prompt)
