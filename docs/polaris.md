@@ -1088,19 +1088,20 @@ Boot with the Stage 10 desktop lab setup. In `foot`, run
 
 ### Synchronization
 
-The render node reports binary sync objects without native timelines, so
-RADV emulates timeline semaphores in userspace. That relies on these rules.
+Each ring finishes its jobs in order, so a fence is one position on each ring,
+and merging two fences takes the later position. Binary and timeline sync
+objects, sync files and the fences of a DMA-BUF all hold such fences.
+Eventfds and `poll` report them. These rules apply.
 
 - A wait ends when another thread signals the object. A signal raises no
   GPU interrupt, so it has its own event count next to the interrupt count.
 - An expired wait returns `ETIME`. Mesa treats any other error as a fault.
 - Waits honor the caller's deadline. An object with no submitted work can
-  wait forever and stays killable. If its work is on a ring and no fence
-  completes for five seconds, the wait returns `EIO`.
+  wait forever and stays killable.
 - A submission waits for its dependencies before it is queued, up to five
   seconds. Mesa's submit thread handles wait-before-signal.
-- An empty queue submission waits for the queue and its dependencies, then
-  signals. SaeOS has no sync-file merging.
+- If work is on a ring and nothing completes for ten seconds, the GPU counts as
+  dead. All waits and later submissions then fail with `EIO` until a reboot.
 
 The port reports no sparse binding or residency. The kernel does not
 implement those operations.
@@ -1109,6 +1110,9 @@ implement those operations.
 
 - `/bin/sync-test` checks binary sync objects, including signals from another
   thread on an idle GPU and a wait longer than five seconds.
+- `/bin/fence-test` checks sync files, timelines, eventfds, buffer fences and
+  clients that die with work in flight. `/bin/fence-test hang` stops the GPU
+  and needs a reboot.
 - `/bin/implicit-test [frames]` checks that the kernel orders jobs of two
   processes that share a buffer, on every pair of engines. It ends with a
   control without ordering, which must fail.

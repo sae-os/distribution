@@ -42,6 +42,10 @@ On Polaris, Mesa has no format modifiers. Aquamarine then logs "Allocating with
 modifiers failed" as an error and asks for a linear buffer instead, which is
 what the display needs.
 
+A commit can carry a fence for the drawing. The backend adds it to the DMA-BUF
+of the frame, and the kernel flips once it is done. Without a render node,
+`supportsExplicit` is false.
+
 `CSession::active`, its `changeActive` signal and `switchVT` work as on Linux.
 Frames cannot be committed while another VT is active. When the VT comes back,
 the backend shows the last frame again and asks for a new one.
@@ -50,8 +54,8 @@ the backend shows the last frame again and asks for a new one.
 
 - One XRGB8888 or ARGB8888 plane with a linear layout, at exactly the size of
   the mode. There is no cursor plane, so consumers draw the cursor.
-- No explicit fences, gamma tables, color matrix, HDR, adaptive sync or
-  immediate presentation. A commit that asks for one of these fails.
+- No fence for the end of a frame, gamma tables, color matrix, HDR, adaptive
+  sync or immediate presentation. A commit that asks for one of these fails.
 - The kernel does not report refresh rates or monitor names. Modes claim 60 Hz.
   VirtIO finishes a frame at once, so the backend paces it at that rate.
 - The seat reports three mouse buttons and no wheel.
