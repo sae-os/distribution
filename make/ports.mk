@@ -78,10 +78,12 @@ c-sdk-test: c-sdk headers_check
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/smoke.c -o $(C_SDK)/tests/smoke
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/file-test.c -o $(C_SDK)/tests/file-test
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/process-test.c -o $(C_SDK)/tests/process-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/thread-test.c -o $(C_SDK)/tests/thread-test
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/linux-test.c -o $(C_SDK)/tests/linux-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/smoke
 	./scripts/check-user-elf.sh $(C_SDK)/tests/file-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/process-test
+	./scripts/check-user-elf.sh $(C_SDK)/tests/thread-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/linux-test
 	$(MKINITRAMFS) build $(C_SDK_SRC)/test-initramfs.toml --add-manifest $(C_SDK_GUEST) -o $(C_SDK)/tests/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
@@ -91,6 +93,8 @@ c-sdk-test: c-sdk headers_check
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/process' QEMU_TEST_EXPECT='saeos C process: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
+	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/thread' QEMU_TEST_EXPECT='saeos C threads: PASS' \
+		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 4
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/linux -- 2' QEMU_TEST_EXPECT='saeos C linux: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
 
