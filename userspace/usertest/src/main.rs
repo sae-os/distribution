@@ -1284,13 +1284,13 @@ fn fb_multi(test: Option<&[u8]>) -> ! {
     say(b"usertest: fb-multi both open\n");
     time::sleep(400 * time::NANOS_PER_MILLISECOND);
 
-    if test == Some(b"fault") {
-        if a.present(0, 0, 1, 1) != Err(Errno::EIO) || a.get(0, 0) != 0xff0000 {
-            fail(
-                178,
-                b"failed adapter changed the existing mapping or accepted more work",
-            );
-        }
+    if test == Some(b"fault")
+        && (a.present(0, 0, 1, 1) != Err(Errno::EIO) || a.get(0, 0) != 0xff0000)
+    {
+        fail(
+            178,
+            b"failed adapter changed the existing mapping or accepted more work",
+        );
     }
     drop(a);
     b.fill_rect(0, 0, b.width, b.height, 0x00ff00);

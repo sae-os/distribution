@@ -336,7 +336,7 @@ pub fn run_bench(dev_arg: Option<&[u8]>) -> i32 {
         }
     }
     for h in handles {
-        let _ = h.join();
+        h.join();
     }
     let lfd = open(b"/mnt/bench/clang.out\0", O_RDWR | O_CREAT | O_TRUNC);
     if lfd >= 0 {
