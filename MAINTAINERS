@@ -892,9 +892,16 @@ ISO IMAGES
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
+F:	configs/images/
+F:	configs/live.toml
 F:	scripts/iso-test-initramfs.toml
+F:	scripts/live-test.c
 F:	scripts/make-iso.sh
+F:	scripts/mkiso.py
 F:	scripts/runner-iso.sh
+F:	scripts/test_mkiso.py
+F:	sources/kernel/src/fs/iso9660.rs
+F:	sources/kernel/src/fs/squashfs.rs
 
 KERNEL (GENERAL)
 M:	Sreehari Anil <sreeharianil@saeos.dev>
@@ -1356,6 +1363,14 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	scripts/
+
+SCSI AND OPTICAL DRIVES
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	sources/kernel/src/drivers/ahci.rs
+F:	sources/kernel/src/drivers/atapi.rs
+F:	sources/kernel/src/drivers/scsi.rs
 
 SEATS AND VIRTUAL TERMINAL SWITCHING
 M:	Sreehari Anil <sreeharianil@saeos.dev>
