@@ -94,7 +94,7 @@ def login(vm, vt):
 
 def sway(vm, vt):
     login(vm, vt)
-    if suite not in ("login", "published"):
+    if suite not in ("login", "published", "live"):
         vm.type_keyboard(f"probe seat > /tmp/seat{vt}\n")
         time.sleep(0.7)
         assert b"probe PASS" in vm.command(f"cat /tmp/seat{vt}", prompt)
@@ -112,7 +112,7 @@ def terminal(vm, vt):
     user = "sae" if vt == 1 else "guest"
     account = f"{999+vt}({user})"
     expected = f"uid={account} gid={account} groups={account}"
-    if suite not in ("login", "published"):
+    if suite not in ("login", "published", "live"):
         expected += "\n"
     assert expected.encode() in identity, identity
     screen(vm, f"session{vt}", lambda p: p.count(bytes.fromhex("e4ecff")) > 250, 12)
@@ -321,10 +321,17 @@ with tempfile.TemporaryDirectory() as temp:
             assert b"1234" not in vm.command("1234", prompt)
         else:
             vm.expect(prompt)
-            if suite != "published":
+            if suite not in ("published", "live"):
                 assert b"groups=1000(sae)\n" in vm.command("id", prompt)
         vm.hmp("")
-        if suite == "tinywl":
+        if suite == "live":
+            before = free_kib(vm)
+            login(vm, 1)
+            screen(vm, "autostart", lambda p: p.count(bytes.fromhex("101826")) > width*height*0.88, 30)
+            terminal(vm, 1)
+            assert ipc(vm, "-t get_version")["human_readable"]
+            print(f"live desktop and terminal used {(before-free_kib(vm))/1024:.1f} MiB")
+        elif suite == "tinywl":
             tinywl(vm)
         elif suite == "bench":
             benchmark(vm)

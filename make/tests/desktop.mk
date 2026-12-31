@@ -39,3 +39,10 @@ gop-display-test:
 
 desktop-gop-test: gop-display-test sway-gop-test sway-gop-session-test
 	$(MAKE) netboot-test BOOT_TYPE=uefi SWAY=y
+
+# Log in on tty1, verify session autostart and launch Foot from the live image.
+.PHONY: live-session-test
+LIVE_SESSION_ISO ?= target/live-sway.iso
+live-session-test:
+	$(MAKE) iso ISO_PROFILE=sway OUTPUT=$(LIVE_SESSION_ISO)
+	ISO_FIRMWARE=uefi ISO_MEDIUM=usb python3 scripts/desktop-test.py $(LIVE_SESSION_ISO) gop-live live ./scripts/runner-iso.sh $(LIVE_SESSION_ISO) $(ACCEL_ARGS) -smp 2 -device virtio-rng-pci,disable-legacy=on
