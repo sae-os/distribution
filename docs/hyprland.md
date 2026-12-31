@@ -28,10 +28,11 @@ licenses in `/usr/share/licenses`.
 
 ## Use it
 
-On a PC, keep the integrated graphics as the first display in the firmware
-setup. SaeOS shows text there, and Hyprland appears on the HDMI port of the
-RX 570. The driver does not start if the text console is on the RX 570. It
-also needs VT-d.
+On a PC, connect the monitor to the HDMI port of the RX 570. Text and Hyprland
+both appear there, and either graphics card can be the first display in the
+firmware setup. If it is the RX 570, the monitor is dark for a moment while the
+driver resets the card. The messages from that time are shown afterwards. The
+driver needs VT-d.
 
 The live profile starts Hyprland after the `sae` account logs in on
 `tty1`. On the original lab image, log in on `tty1` or `tty2` and run

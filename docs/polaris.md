@@ -1036,6 +1036,19 @@ sha256sum target/gl-desktop/gl-sway.iso
   CRC32 + ISIZE verification) so `polaris-gl-sway-iso` stays well inside El
   Torito's 32 MiB UEFI CD ESP limit (~22 MiB ESP).
 
+### Text console
+
+The text console moves to the HDMI port when the driver starts, if a monitor
+with 1280x720 at 60 Hz is connected there or if the firmware had its screen on
+the card. It draws into CPU-visible VRAM. The display worker scans that buffer
+out while no program owns the output, so text terminals, the time before login
+and a kernel panic are visible. The hardware then stays active without clients.
+The firmware's screen on another card stops changing.
+
+`saeos.console=boot` keeps the console on the firmware's screen. The driver then
+does not start if that is on the RX 570. Use this option for the captures below,
+as `polaris-desktop-check.py` expects idle hardware at the end.
+
 ### Verification binaries and qualification
 
 - `/bin/dmabuf-test`: exercises `DRM_CAP_PRIME`, `PRIME_HANDLE_TO_FD` /
