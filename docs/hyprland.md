@@ -12,12 +12,14 @@ in 1280x720, and frames reach the display without a copy.
 ```sh
 make hyprland-ports        # target/hyprland/sysroot
 make hyprland-test         # load it and check the config in QEMU
-make polaris-hyprland-iso  # target/hyprland/hyprland.iso, for the lab
+make iso ISO_PROFILE=hyprland OUTPUT=target/live-hyprland.iso
+make polaris-hyprland-iso  # original initramfs-only lab image
 ```
 
 QEMU has no renderer with OpenGL ES 3.2, so `hyprland-test` does not start the
-compositor. The ISO needs ImageMagick on the host, which makes the wallpaper
-small enough for a CD that boots with UEFI.
+compositor. Both images need ImageMagick on the host, which scales the
+wallpaper to the display. The original has 7680x4320 pixels, and decoding it
+would add 5 seconds and 130 MiB to every start.
 
 `sources/ports/hypr/hyprland.sh` pins and checks every source archive. Besides
 Hyprland, it builds hyprlang, hyprgraphics, hyprcursor, Lua 5.5, re2, muParser,
@@ -26,7 +28,9 @@ licenses in `/usr/share/licenses`.
 
 ## Use it
 
-Log in on `tty1` or `tty2` and run `start-hyprland`. After a crash, this starts
+The live profile starts Hyprland after the `sae` account logs in on
+`tty1`. On the original lab image, log in on `tty1` or `tty2` and run
+`start-hyprland`. After a crash, this starts
 Hyprland again in safe mode with the config of the image. Leave it and start it
 again to use your own. A report is in `~/.cache/hyprland` if Hyprland ended
 itself with `abort`. SaeOS has no handlers for SIGSEGV yet, so a memory error

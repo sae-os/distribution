@@ -128,21 +128,68 @@ make run BOOT=bios BUILD=debug SOUND=pipewire
 
 ## A bootable ISO
 
-Install GRUB with its i386-pc modules, xorriso, dosfstools and mtools.
-`make iso` writes a hybrid BIOS/UEFI image to `target/saeos.iso`.
-`make iso GNU_CORE_UTILS=y` builds and embeds the GNU archive for both
-firmware paths. Use `make iso CMDLINE="loglevel=debug"` to embed kernel
-arguments. The standalone flake also offers `nix build .#iso`.
+Install GRUB with i386-pc modules, xorriso, dosfstools, mtools and
+squashfs-tools. In a terminal, `make iso` opens the live image builder.
+Use the arrows and Space to select programs. Press / to search, K to
+cycle kernel profiles, D for the session, L to cycle saved selections,
+S to save to `target/live-profile.toml`, B to build or Q to quit.
+Hardware settings stay in `make menuconfig`. The live profile enables USB
+storage. Choosing `current` reads your existing `.config` without changing it.
 
 ```sh
-make iso
-sudo dd if=target/saeos.iso of=/dev/sdX bs=4M conv=fsync   # check sdX first: it is overwritten
+make iso ISO_PROFILE=minimal
+make iso ISO_PROFILE=sway INCLUDE="bash make" DRY_RUN=1
+make iso ISO_PROFILE=hyprland OUTPUT=target/hyprland-live.iso
+make iso ISO_PROFILE=developer SAVE=target/dev.toml
+make iso ISO_PROFILE=target/dev.toml OUTPUT=target/custom.iso
+make iso-config ISO_PROFILE=developer
 ```
 
-On real hardware, turn Secure Boot off (the kernel is not signed). Under
-UEFI from a CD, the initramfs must stay under about 30 MiB (El Torito's
-limit); from a USB stick any size boots. `make iso-test` boots an ISO in
-QEMU all four ways.
+The default output is `target/saeos.iso`. The adjacent manifest records
+the resolved ports, reasons, staged files and payload sizes. Image profiles
+in `configs/images/` specify a kernel profile, session and explicit ports.
+Each recipe directory can declare several selectable packages in
+`ports.toml`. Make handles compilation. The builder follows ELF dependencies
+within the selected target library directories and includes resources such
+as fonts and GPU plugins from the catalogue. To package already built
+artifacts during development, run `python3 scripts/mkiso.py --profile sway
+--staged` only after building the matching kernels and ports.
+
+The live image keeps writable configuration, home directories and early
+firmware in ramfs. It mounts system directories from a read-only SquashFS
+image on the ISO. The desktop session starts on tty1 after the normal
+login for sae. Serial and other VTs keep their shells. Hyprland requires
+supported Polaris hardware. See [Hyprland](hyprland.md).
+
+At boot, the kernel looks for the disk with the ID of this build, on USB
+sticks and on IDE and AHCI optical drives. If it finds none, it keeps looking
+for 10 seconds, so a stick can connect late. It panics if there is still none
+or if two disks have the same ID. USB sticks must be in a port of the
+computer, since the driver does not support hubs. Leave the medium in the
+drive while SaeOS runs.
+
+Live boots tested so far:
+
+| Medium | Firmware | Where |
+| --- | --- | --- |
+| IDE CD, AHCI CD (Q35), USB stick | BIOS and UEFI | QEMU |
+| AHCI CD, Hyprland on an RX 570 | UEFI | Proxmox VM with the GPU passed through |
+| USB stick in a physical xHCI port | | Not tested yet |
+
+For existing automation, `make iso` without a terminal or profile still
+builds the original initramfs-only image. Use `make iso-legacy` to request
+it explicitly. `GNU_CORE_UTILS=y` retains the original GNU archive choice.
+Pass `CMDLINE="loglevel=debug"` to embed kernel arguments. The standalone
+flake also offers `nix build .#iso`.
+
+The EFI boot image must fit the optical boot budget. Live builds check
+this independently of the SquashFS payload. `make live-usb-test` runs the
+host, VirtIO, CD and USB checks with a payload over 32 MiB. `make iso-test`
+covers the four original firmware and medium combinations. Add
+`live-q35-test` to test optical boot through the Q35 AHCI controller.
+`make live-session-test` builds Sway, logs in through the emulated keyboard,
+opens Foot and checks desktop IPC on the UEFI USB image. Run
+`python3 scripts/test_mkiso.py` for catalogue and profile tests.
 
 ## Booting a test PC over the network
 
