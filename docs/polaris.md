@@ -201,7 +201,9 @@ a block is present, powered or ready for work.
 
 The driver rechecks the live PCI ID, class, revision, BAR5 and memory
 decode after validating both firmware files. It requires D0 when a PCI
-power capability is exposed. It never changes the power state. The
+power capability is exposed. It never changes the power state. If
+the firmware left memory decoding off, as it can for a card that is not its
+display, the probe turns it on and opens the PCI bridges above the card. The
 Polaris10 identification comes from the supported PCI profile. The fuse
 revision is a separate observation.
 
@@ -442,6 +444,9 @@ Shadow and Atom reservations are offsets from VRAM start. The low
 nonzero KiB start separates driver storage below from firmware above.
 A zero start puts driver storage at the aperture end on this profile.
 In that case `fw_end=0x0` means unknown firmware placement.
+The ROM itself has a zero start and no firmware storage. Firmware fills in
+both when it starts the card. If it did not, for example because the display
+is on the iGPU, the driver reserves the same final 64 KiB that firmware would.
 
 The domain field reports the guest IOMMU translation state at probe.
 It cannot establish that a future DMA allocation is isolated. MC and

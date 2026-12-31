@@ -168,13 +168,20 @@ or if two disks have the same ID. USB sticks must be in a port of the
 computer, since the driver does not support hubs. Leave the medium in the
 drive while SaeOS runs.
 
+[Ventoy](https://www.ventoy.net) sticks work in normal mode: copy the ISO to
+the stick and choose it in the menu. Ventoy's virtual disk is gone once the
+kernel starts, so the kernel looks for the ISO file itself. It searches every
+folder of exFAT partitions, the format that Ventoy uses by default, for files
+that end in `.iso`. Sticks formatted with another file system do not work.
+
 Live boots tested so far:
 
 | Medium | Firmware | Where |
 | --- | --- | --- |
 | IDE CD, AHCI CD (Q35), USB stick | BIOS and UEFI | QEMU |
 | AHCI CD, Hyprland on an RX 570 | UEFI | Proxmox VM with the GPU passed through |
-| USB stick in a physical xHCI port | | Not tested yet |
+| Ventoy USB stick, normal mode | BIOS and UEFI | QEMU |
+| Ventoy USB stick, Hyprland and vkcube on an RX 570 | UEFI | PC with an Intel 8 Series chipset |
 
 For existing automation, `make iso` without a terminal or profile still
 builds the original initramfs-only image. Use `make iso-legacy` to request

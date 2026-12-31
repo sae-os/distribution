@@ -900,6 +900,7 @@ F:	scripts/make-iso.sh
 F:	scripts/mkiso.py
 F:	scripts/runner-iso.sh
 F:	scripts/test_mkiso.py
+F:	sources/kernel/src/fs/exfat.rs
 F:	sources/kernel/src/fs/iso9660.rs
 F:	sources/kernel/src/fs/squashfs.rs
 
