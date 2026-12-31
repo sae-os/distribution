@@ -17,7 +17,7 @@ help:
 	@echo "  process-bench (PROCESS_BENCH_MODE=quick reduces counts and skips Bash configure, DEV_KERNEL_PROFILE=dev for debug)"
 	@echo "  badapple-data (convert Bad Apple video into initramfs/badapple/ for /bin/badapple)"
 	@echo "  prep-sshd sets the SaeOS development password; run SSHD=true starts QEMU with host SSH"
-	@echo "  iso: select live ports in a terminal, or set ISO_PROFILE=minimal|sway|hyprland|developer"
+	@echo "  iso: select live ports in a terminal, or set ISO_PROFILE=minimal|sway|hyprland|games|developer"
 	@echo "  iso-config: edit a selection   iso-legacy: original initramfs-only ISO"
 	@echo "  polaris-firmware polaris-initramfs polaris-iso (FIRMWARE_OFFLINE=1 for cached builds)"
 	@echo "  firmware-test (early loading and deferred callbacks, BIOS and UEFI)"

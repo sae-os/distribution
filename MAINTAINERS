@@ -760,6 +760,15 @@ S:	Maintained
 F:	sources/kernel/src/scheduler/futex.rs
 F:	tools/host-tests/src/futex_tests.rs
 
+GAMES (SUPERTUXKART AND SDL)
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	configs/images/games.toml
+F:	docs/games.md
+F:	make/games.mk
+F:	sources/ports/games/
+
 GETTY AND LOGIN
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
