@@ -10,7 +10,7 @@
  (project "c-api" (path "sources/c-api") (remote "https://github.com/sae-os/c-api.git") (commit "6193659ef6484a52765273f08354544f68982e59"))
  (project "abi" (path "sources/abi") (remote "https://github.com/sae-os/abi.git") (commit "cfcfda0ec4983cc1d5bd53148b6af1b2ea1ea44b"))
  (project "account-data" (path "sources/account-data") (remote "https://github.com/sae-os/account-data.git") (commit "bd6741be028028fef8203568ec6169d0242ed7b5"))
- (project "kernel" (path "sources/kernel") (remote "https://github.com/sae-os/kernel.git") (commit "776c3f8c2f2170e72a74faa18b53ceb3d7a8c132"))
+ (project "kernel" (path "sources/kernel") (remote "https://github.com/sae-os/kernel.git") (commit "df513a4423b7e449d32241492a94783da489c7e8"))
  (project "runtime" (path "sources/runtime") (remote "https://github.com/sae-os/runtime.git") (commit "bc5804413f47b793c29fff7fb0d26dc6e5040f78"))
  (project "c-sdk" (path "sources/c-sdk") (remote "https://github.com/sae-os/c-sdk.git") (commit "38d3e3683b5672d90732ddbec761c83bbec895c0"))
  (project "ports" (path "sources/ports") (remote "https://github.com/sae-os/ports.git") (commit "22f92fe43d26baf28f27acc2380cc4ad7dd2543c"))

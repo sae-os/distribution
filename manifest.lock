@@ -42,8 +42,8 @@
   (pin "kernel"
     (path "sources/kernel")
     (remote "https://github.com/sae-os/kernel.git")
-    (commit "776c3f8c2f2170e72a74faa18b53ceb3d7a8c132")
-    (oid "776c3f8c2f2170e72a74faa18b53ceb3d7a8c132"))
+    (commit "df513a4423b7e449d32241492a94783da489c7e8")
+    (oid "df513a4423b7e449d32241492a94783da489c7e8"))
 
   (pin "mkinitramfs"
     (path "sources/mkinitramfs")
