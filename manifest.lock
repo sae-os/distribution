@@ -24,8 +24,8 @@
   (pin "c-sdk"
     (path "sources/c-sdk")
     (remote "https://github.com/sae-os/c-sdk.git")
-    (commit "b0701acc07ec956fa788eb11d39b8af8e922fe49")
-    (oid "b0701acc07ec956fa788eb11d39b8af8e922fe49"))
+    (commit "38d3e3683b5672d90732ddbec761c83bbec895c0")
+    (oid "38d3e3683b5672d90732ddbec761c83bbec895c0"))
 
   (pin "crypto"
     (path "sources/crypto")

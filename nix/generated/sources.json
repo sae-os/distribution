@@ -1,7 +1,7 @@
 {
   "inputs": {
-    "manifest.lock": "e5847b230dd23d365186ab2cd40aa5f0167b566d93e7bfd904f84356acf92465",
-    "manifest.sexp": "cd2aa4979947c9ec76c7fd175434b08dfaf5b5015243bbfdec69c18f5e337b05"
+    "manifest.lock": "75fe09dadd5991346b791d3901699818c3359ad916e323e32f31364583fc1362",
+    "manifest.sexp": "4cfbe1dc8139182f7bc72d7767b4677e5c49e935e8667e43ef91f4230f12c36c"
   },
   "projects": [
     {
@@ -113,15 +113,15 @@
       }
     },
     {
-      "commit": "b0701acc07ec956fa788eb11d39b8af8e922fe49",
-      "hash": "sha256-9PsOQD+MDimtIulVSkBMm93tG2ob901aiyYLCqMOBKU=",
+      "commit": "38d3e3683b5672d90732ddbec761c83bbec895c0",
+      "hash": "sha256-2Jhh+WfOp89H6eZeexYNuaXweHWOrkg4TZEosHPVUoA=",
       "id": "c-sdk",
       "parent": null,
       "path": "sources/c-sdk",
       "remote": "https://github.com/sae-os/c-sdk.git",
       "selector": {
         "kind": "commit",
-        "value": "b0701acc07ec956fa788eb11d39b8af8e922fe49"
+        "value": "38d3e3683b5672d90732ddbec761c83bbec895c0"
       }
     },
     {

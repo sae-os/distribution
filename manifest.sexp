@@ -12,7 +12,7 @@
  (project "account-data" (path "sources/account-data") (remote "https://github.com/sae-os/account-data.git") (commit "bd6741be028028fef8203568ec6169d0242ed7b5"))
  (project "kernel" (path "sources/kernel") (remote "https://github.com/sae-os/kernel.git") (commit "08034fbdef9d0ac601ba9bc62d24db29e7313ccf"))
  (project "runtime" (path "sources/runtime") (remote "https://github.com/sae-os/runtime.git") (commit "bc5804413f47b793c29fff7fb0d26dc6e5040f78"))
- (project "c-sdk" (path "sources/c-sdk") (remote "https://github.com/sae-os/c-sdk.git") (commit "b0701acc07ec956fa788eb11d39b8af8e922fe49"))
+ (project "c-sdk" (path "sources/c-sdk") (remote "https://github.com/sae-os/c-sdk.git") (commit "38d3e3683b5672d90732ddbec761c83bbec895c0"))
  (project "ports" (path "sources/ports") (remote "https://github.com/sae-os/ports.git") (commit "22f92fe43d26baf28f27acc2380cc4ad7dd2543c"))
  (project "userland" (path "sources/userland") (remote "https://github.com/sae-os/userland.git") (commit "5870ac33c5cde1be24d75bae24e0727bb8504b58"))
 )
