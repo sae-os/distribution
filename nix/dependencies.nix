@@ -23,6 +23,7 @@ let
     binutils
     grub2
     xorriso
+    squashfsTools
     mtools
     dosfstools
   ];

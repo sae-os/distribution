@@ -3,6 +3,7 @@
 # written to a USB stick (dd).
 #
 # usage: make-iso.sh BIOS_ELF UEFI_EFI INITRAMFS OUT.iso
+#        LIVE_ROOTFS=path/to/root.sqf adds a SquashFS payload outside the ESP.
 #        CMDLINE="..." is the kernel command line, as for the runners.
 #
 #   OUT.iso (ISO 9660, hybrid MBR + GPT)
@@ -58,6 +59,21 @@ trap 'rm -rf "$WORK"' EXIT
 ROOT="$WORK/root"
 mkdir -p "$ROOT/boot/grub"
 
+if [ -n "${LIVE_ROOTFS:-}" ]; then
+    # The kernel reads a single contiguous primary ISO 9660 extent.
+    size=$(stat -Lc %s "$LIVE_ROOTFS")
+    if (( size == 0 || size % 512 != 0 || size > 4294965248 )); then
+        echo "make-iso: live filesystem must be sector-aligned and fit a single ISO extent" >&2
+        exit 1
+    fi
+    mkdir -p "$ROOT/SAEOS"
+    cp -L "$LIVE_ROOTFS" "$ROOT/SAEOS/ROOT.SQF"
+    digest=$(sha256sum "$ROOT/SAEOS/ROOT.SQF")
+    id=${digest%% *}
+    printf %s "$id" > "$ROOT/SAEOS/MEDIA.ID"
+    CMDLINE="saeos.live=$id $CMDLINE"
+fi
+
 # BIOS: GRUB loads the Multiboot kernel (ELF32, as runner-bios does) and
 # hands it the initramfs as a module. Text console: the kernel's BIOS
 # console expects VGA text mode.
@@ -88,6 +104,10 @@ esp_kib=$(( payload / 1024 * 105 / 100 + 2048 ))
 # Keep CD boot available when only the spare space crosses the sector limit.
 if (( esp_kib >= 32768 && payload <= 31 * 1024 * 1024 )); then
     esp_kib=32760
+fi
+if [[ -n "${LIVE_ROOTFS:-}" ]] && (( esp_kib >= 32768 )); then
+    echo "make-iso: early boot files exceed the optical ESP budget ($esp_kib KiB)" >&2
+    exit 1
 fi
 mkfs.fat -C -n SAEOS_ESP "$ESP" "$esp_kib" >/dev/null
 export MTOOLS_SKIP_CHECK=1

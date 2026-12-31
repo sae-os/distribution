@@ -1,0 +1,3 @@
+kernel = "live"
+session = "hyprland"
+ports = ["hyprland", "grim"]

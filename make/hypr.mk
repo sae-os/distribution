@@ -46,7 +46,7 @@ HYPRLAND_SHARE := $(HYPRLAND_DIR)/sysroot/usr/share/hypr
 hyprland-ports: hypr-ports
 	SAEOS_CLANG=$(SAEOS_CLANG) bash $(HYPR_SRC)/hyprland.sh $(C_SDK) $(C_PORTS)/distfiles $(CXX_DIR)/stage $(HYPR_DIR) $(HYPRLAND_DIR)
 
-# The original is too large for a CD that boots with UEFI.
+# The original is slow to decode and too large for the initramfs-only CD.
 hyprland-wallpaper: hyprland-ports
 	magick $(HYPRLAND_SHARE)/wall1.png -resize '1280x720^' -strip $(HYPRLAND_DIR)/wall1.png
 

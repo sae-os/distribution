@@ -1,5 +1,22 @@
 ISO_IMAGE := target/saeos.iso
-iso: bios uefi $(INITRAMFS_TARGET)
+.PHONY: iso iso-config iso-legacy live-polaris
+# Preserve existing unattended callers and accept explicit live image profiles.
+iso iso-config: export CMDLINE := $(CMDLINE)
+iso iso-config: export ISO_IMAGE := $(ISO_IMAGE)
+iso iso-config:
+	@if [ "$@" = iso-config ]; then python3 scripts/mkiso.py --make --tui; \
+	elif [ -n "$$PROFILE$$ISO_PROFILE$$INCLUDE$$SESSION$$DRY_RUN$$KERNEL_PROFILE" ]; then python3 scripts/mkiso.py --make; \
+	elif [ -t 0 ] && [ -t 1 ] && [ "$(GNU_CORE_UTILS_ENABLED)" = "" ]; then python3 scripts/mkiso.py --make --tui; \
+	else $(MAKE) --no-print-directory iso-legacy; fi
+
+.PHONY: live-vulkan
+live-vulkan: polaris-vulkan-ports
+	SAEOS_CLANG=$(SAEOS_CLANG) bash scripts/polaris-vulkan-image.sh $(VULKAN_DIR) $(C_SDK)
+
+live-polaris: polaris-firmware polaris-gl-sway-ports
+	bash scripts/polaris-gl-sway-image.sh $(GL_DESKTOP_DIR) $(GRAPHICS_DIR) $(C_SDK)
+
+iso-legacy: bios uefi $(INITRAMFS_TARGET)
 	CMDLINE='$(CMDLINE)' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(INITRAMFS_IMAGE) $(ISO_IMAGE)
 
 # Publish PXE files separately from the long-running LAN server.
