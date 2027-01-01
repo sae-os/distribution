@@ -98,6 +98,22 @@ c-sdk-test: c-sdk headers_check
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/linux -- 2' QEMU_TEST_EXPECT='saeos C linux: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
 
+# Signals, from the handler of a program to the return from it.
+SIGNAL_TEST_DIR := target/signal-test
+SIGNAL_TEST = INITRAMFS=$(SIGNAL_TEST_DIR)/initramfs.cpio CMDLINE='loglevel=3 init=/test/signal' \
+	QEMU_TEST_EXPECT='signal-test: all PASS' ./scripts/run-qemu-test.sh
+.PHONY: signal-test
+signal-test: c-sdk
+	mkdir -p $(SIGNAL_TEST_DIR)
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror \
+		$(C_SDK_SRC)/signal-test.c -o $(SIGNAL_TEST_DIR)/signal-test
+	./scripts/check-user-elf.sh $(SIGNAL_TEST_DIR)/signal-test
+	$(MKINITRAMFS) build $(C_SDK_SRC)/signal-test.toml -o $(SIGNAL_TEST_DIR)/initramfs.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test'
+	$(SIGNAL_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4
+	$(SIGNAL_TEST) $(UEFI_TEST_IMAGE) -cpu max -m 1G -smp 4
+
 # Shared libunwind, libc++abi and libc++ with exceptions, for C++ ports.
 CXX_DIR := target/cxx
 CXX_TEST = INITRAMFS=$(CXX_DIR)/test/image.cpio QEMU_TEST_EXPECT='saeos cxx runtime: PASS' ./scripts/run-qemu-test.sh
