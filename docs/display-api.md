@@ -368,7 +368,9 @@ The two tty ioctls return close-on-exec descriptors.
 Each 24-byte seat event has a `u64` monotonic timestamp followed by four
 `u32` values. Event types 1 and 2 are activation and deactivation.
 Type 3 carries a key code and press flag. Type 4 carries signed x and y
-motion and a button mask. Type 5 requests an input-state reset.
+motion and a button mask. Type 5 requests an input-state reset. Type 6 comes
+from a tablet, such as the one of QEMU. It carries x and y from 0 to 65535,
+where 65535 is the right or bottom edge, and a button mask.
 
 ## Local client buffers
 

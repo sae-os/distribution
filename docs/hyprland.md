@@ -40,9 +40,12 @@ make iso ISO_PROFILE=hyprland OUTPUT=target/live-hyprland.iso
 make iso-run OUTPUT=target/live-hyprland.iso
 ```
 
-QEMU opens a window with the text console and one for the desktop. Log in as `sae`
-in the first one. Hyprland then starts in the second one. Ctrl+Alt+G gives the
-keyboard to the window or takes it back, so that keys with Super reach Hyprland.
+QEMU opens a window. Log in as `sae`, and Hyprland starts in it. Ctrl+Alt+G gives
+the keyboard to the window or takes it back, so that keys with Super reach Hyprland.
+
+In virt-manager, set *Video* to Virtio with *3D acceleration*, and *Display Spice*
+to listen type *None* with *OpenGL*. Keep the CPU on *host-passthrough* or the RNG
+device, since Hyprland needs random numbers from one of them.
 
 ## Use it
 

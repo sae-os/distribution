@@ -334,8 +334,13 @@ memory for buffers. A compositor shows its DMA-BUFs without a copy. See
 
 `make virgl-test` checks the render node by itself: transfers, sharing, fences,
 bad requests, memory that comes back and clients that get killed.
-`make hyprland-virgl-test` adds Mesa, Aquamarine and Hyprland. Both use the D-Bus
+`make hyprland-virgl-test` adds Mesa, Aquamarine and Hyprland, on BIOS next to other
+cards and on UEFI with one `virtio-vga-gl`, as in virt-manager. Both use the D-Bus
 display of QEMU, so there is no window, but the host needs a GPU.
+
+The text console is on the scanout of a `virtio-vga-gl` too. A kernel panic resets
+the card, which shows the screen of the firmware again. `saeos.console=boot` leaves
+such a card alone.
 
 The kernel's separate VirGL test verifies rendering by clearing an offscreen
 target twice and comparing every pixel after each readback.
