@@ -19,9 +19,10 @@ Run these targets from the distribution root:
 | `make asm` | Emit assembly for both targets |
 
 Use `make menuconfig` to customize the configuration. An explicit
-`RATCONF=/path/to/ratconf` takes precedence. Make uses local Ratconf when
-its manifest exists and Cargo can load the distribution workspace.
-Otherwise it runs `ratconf` from PATH, supplied by both Linux Nix shells.
+`RATCONF=/path/to/ratconf` takes precedence. Make reuses a current local debug
+binary when possible. If the Ratconf sources or manifests change, Make uses
+Cargo to rebuild it when Cargo can load the workspace. Otherwise it runs
+`ratconf` from PATH, supplied by both Linux Nix shells.
 A failed configuration command stops the build.
 
 For native kernel builds install the Rust toolchain and assembly tools below,
@@ -333,7 +334,71 @@ make olddefconfig  # Refresh an existing configuration
 make savedefconfig # Save the current minimal configuration
 ```
 
-The checked-in configuration templates live in [`configs/`](../configs/).
+### Navigating menuconfig
+
+Press Enter to open a group, Esc to go back, and Space to toggle an option.
+Use the arrow keys or `j` and `k` to move. Press `/` to search names, symbols
+and Cargo features, then Enter to jump to the highlighted match. For example,
+search for `virtio-gpu-virgl` to find VirGL in the graphics menu. Press `?`
+for scrollable help, including on a narrow terminal.
+
+`[*]` means explicitly selected, `[-]` means required by another feature and
+`[ ]` means disabled. Enabling E1000 also compiles IPv4 and procfs. Use `n`
+on a required feature to review the selections that would have to change.
+Confirm with `y` or cancel with Esc. Use `d` for one default or `r` to reset
+all options. Enter opens a numeric field. Type a replacement and press Enter.
+
+Use `s` to save and exit. Press `q` to quit with a choice to save, discard
+or cancel if the configuration changed. Use `l` to load settings into the
+editor and `a` to save to a different file. The editor labels previously
+absent keys with `(NEW)` and experimental drivers with `(EXP)`.
+
+### Inspecting a configuration
+
+```sh
+make listnewconfig        # Missing keys in the active configuration
+make oldconfig            # Prompt for each missing value
+make config-check         # Check definitions, active values and presets
+make config-diff          # Selections that differ from option defaults
+make config-features      # Effective Cargo features, including dependencies
+cargo run -q -p ratconf -- explain procfs
+```
+
+`make olddefconfig` fills missing entries from defaults without prompting.
+Review warnings about obsolete keys. A changed configuration is backed up to
+`.config.old` during migration. Type and range errors stop the build.
+`make savedefconfig` writes a sparse override file at the checkout root.
+The full presets in [`configs/`](../configs/) make each selection explicit.
+
+| Preset | Purpose |
+| --- | --- |
+| defconfig | General hardware, networking, storage and common filesystems |
+| tinyconfig | Serial and VGA text output with the mandatory kernel and raw CPIO |
+| live | ISO 9660 and SquashFS live boot, USB storage, input and graphics |
+
+`make allnoconfig` and `make allyesconfig` replace the active configuration
+and reset numeric settings to defaults. Use the latter only for compilation
+checks. It skips mutually exclusive boot verdict modes but still enables
+stress tests and diagnostics. For an isolated test, use
+`cargo run -q -p ratconf -- --config /tmp/saeos-test.toml allyesconfig`.
+
+### Build limits and runtime settings
+
+The processor limit is 1 to 64 CPUs, the kernel log capacity is a power of two
+from 16 to 4096 KiB and terminal scrollback is 1 to 10000 lines. Make passes
+these through `SAEOS_LIMITS` in that order. Direct Cargo builds default to
+`64:128:500`. The kernel build script validates the limits again before
+generating Rust constants. Direct builds with explicit `FEATURES` must
+include any needed filesystems, storage drivers and gzip support.
+
+Build selections decide which capabilities are available. Boot arguments
+still activate specific modes. For example, the experimental Polaris 10 driver
+uses `saeos.amdgpu=`, and performance instrumentation uses `saeos.perf`.
+Advanced GPU modes also need the IOMMU and appropriate firmware.
+Image packages and desktop sessions remain under `make iso-config`.
+
+For the configuration format and a driver example, see the
+[Ratconf guide](../sources/ratconf/README.md).
 
 ### Reproducing a random configuration
 
