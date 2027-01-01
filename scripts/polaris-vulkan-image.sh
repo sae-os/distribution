@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Stage 11 overlay manifest: Vulkan loader, RADV, tools, tests and notices.
+# Build the Stage 11 overlay manifest: Vulkan loader, drivers for the RX 570 and QEMU, tools, tests and notices.
 set -euo pipefail
 R=$(realpath "$1")
 export SAEOS_SDK=$(realpath "$2") SAEOS_SYSROOT="$R/sysroot"
@@ -16,11 +16,13 @@ entry() {
     printf '[[file]]\nsource="%s"\ntarget="%s"\nmode=0o%s\n' "$1" "$2" "$3"
 }
 {
-    for f in libvulkan.so.1 libvulkan_radeon.so; do
+    for f in libvulkan.so.1 libvulkan_radeon.so libvulkan_virtio.so; do
         llvm-strip -o "$R/$f" "$p/lib/$f"
         entry "$R/$f" "/usr/lib/$f" 755
     done
-    entry "$p/share/vulkan/icd.d/radeon_icd.x86_64.json" /usr/share/vulkan/icd.d/radeon.json 644
+    for f in radeon virtio; do
+        entry "$p/share/vulkan/icd.d/${f}_icd.x86_64.json" "/usr/share/vulkan/icd.d/$f.json" 644
+    done
     for f in vk-test sync-test implicit-test fence-test vulkaninfo vkcube; do
         entry "$R/$f" "/bin/$f" 755
     done
