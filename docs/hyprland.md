@@ -59,9 +59,8 @@ The live profile starts Hyprland after the `sae` account logs in on
 `tty1`. On the original lab image, log in on `tty1` or `tty2` and run
 `start-hyprland`. After a crash, this starts
 Hyprland again in safe mode with the config of the image. Leave it and start it
-again to use your own. A report is in `~/.cache/hyprland` if Hyprland ended
-itself with `abort`. SaeOS has no handlers for SIGSEGV yet, so a memory error
-leaves none.
+again to use your own. The report of a crash is in `~/.cache/hyprland`. It has
+no backtrace, as SaeOS has no `execinfo.h`.
 
 The config is `/etc/xdg/hypr/hyprland.lua`. Copy it to
 `~/.config/hypr/hyprland.lua` to change it, then run `hyprctl reload`.

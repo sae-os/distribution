@@ -98,6 +98,7 @@ hyprland-virgl-test: hyprland-wallpaper hypr-test-image initramfs-sway-test
 	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),$(DESKTOP_FEATURES),user-test,virtio-gpu-virgl'
 	INITRAMFS=$(HYPRLAND_DIR)/virgl/all.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- direct frames rounds switches revoked session,aq-test: all PASS,$(VIRGL_GPU))
 	INITRAMFS=$(HYPRLAND_DIR)/virgl/all.cpio $(call virgl-run,$(UEFI_TEST_IMAGE),/test/run -- session,aq-test: all PASS,$(VIRGL_VGA))
+	INITRAMFS=$(HYPRLAND_DIR)/virgl/all.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- crash,aq-test: all PASS,$(VIRGL_GPU))
 
 # Lab only. Page faults are much slower in the debug kernel, and with them the
 # start of Hyprland.
