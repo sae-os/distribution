@@ -35,6 +35,11 @@ run inside QEMU. The current codebase includes:
   per-thread TLS, per-thread signal masks, and futex-backed synchronization
   (`libsaeos::thread`, `libsaeos::sync`), console line editing, and libsaeos,
   a C library in Rust
+- Linux-style signal handlers: the frame is on the stack of the program with
+  `siginfo_t`, `ucontext_t` and the FPU state, and faults raise `SIGSEGV`,
+  `SIGBUS`, `SIGILL`, `SIGFPE` or `SIGTRAP`. `sigaltstack` and `longjmp` out of
+  a handler work. There are no realtime signals, and `siginfo_t` does not name
+  the sender
 - Multi-segment PCI enumeration (ACPI `MCFG` ECAM + port fallback, buses behind
   bridges, BARs, capabilities) with a driver-matching layer; `lspci` and `/proc/pci`
 - DMA buffers (contiguous, scatter-gather, zero-copy streaming) and MSI / MSI-X

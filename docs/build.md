@@ -308,7 +308,8 @@ for the complete developer image and its in-guest tools.
 
 `make nasm-port make-port` builds the two guest tools in
 `target/saeos-ports/bin`. `make c-sdk-test` boots the C startup, file, and
-process tests in QEMU.
+process tests in QEMU. `make signal-test` boots the signal tests, which include
+100,000 random signal frames, on BIOS and UEFI.
 `make nasm-port-test` compares guest NASM 3.02's kernel assembly outputs with
 host NASM 3.02. `make make-port-test` runs GNU Make 4.4.1 and a recursive
 pipe jobserver in SaeOS, then checks incremental builds and failure handling.
