@@ -98,7 +98,7 @@ fn rejects_what_it_cannot_play() {
     let cases = [
         (b"RIFX....WAVE".to_vec(), WavError::NotWave),
         (b"RIFF".to_vec(), WavError::NotWave),
-        (riff(&[data.clone()]), WavError::NoFormat),
+        (riff(std::slice::from_ref(&data)), WavError::NoFormat),
         (riff(&[fmt(1, 1, 8_000, 8)]), WavError::NoData),
         (
             riff(&[fmt(3, 1, 8_000, 32), data.clone()]),

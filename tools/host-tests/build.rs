@@ -6,5 +6,21 @@ fn main() {
     println!("cargo::rustc-check-cfg=cfg(kani)");
     println!(r#"cargo::rustc-check-cfg=cfg(feature, values("firmware-test"))"#);
     println!(r#"cargo::rustc-check-cfg=cfg(feature, values("net"))"#);
+    for feature in [
+        "exfat",
+        "ext2",
+        "initramfs-gzip",
+        "iso9660",
+        "kmsg",
+        "squashfs",
+        "sysfs",
+        "vfio",
+        "dhcp",
+        "usb-mouse",
+        "procfs",
+        "c-runtime",
+    ] {
+        println!("cargo::rustc-check-cfg=cfg(feature, values({feature:?}))");
+    }
     println!("cargo::rustc-cfg=host_model");
 }
