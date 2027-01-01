@@ -1,8 +1,9 @@
 # Games on SaeOS
 
 [SuperTuxKart](https://supertuxkart.net) 1.5 runs in Hyprland on an RX 570 or in
-QEMU, with its modern renderer (OpenGL ES 3) and sound. It uses SDL 2.32.10 with the Wayland
-and OSS (`/dev/dsp`) drivers of SDL. MojoAL turns OpenAL calls into SDL audio.
+QEMU, with its modern renderer (OpenGL ES 3) or with Vulkan, and with sound. It uses
+SDL 2.32.10 with the Wayland and OSS (`/dev/dsp`) drivers of SDL. MojoAL turns OpenAL
+calls into SDL audio. Shaderc 2026.1 compiles the shaders for Vulkan.
 
 ![A race in SuperTuxKart](images/supertuxkart.png)
 
@@ -11,13 +12,16 @@ and OSS (`/dev/dsp`) drivers of SDL. MojoAL turns OpenAL calls into SDL audio.
 ```sh
 make games-ports   # target/games/sysroot
 make games-test    # sound and a race without graphics in QEMU
+make games-venus-test   # two races in Hyprland in QEMU, with OpenGL and Vulkan
 make iso ISO_PROFILE=games OUTPUT=target/live-games.iso
-make iso-run OUTPUT=target/live-games.iso   # play in QEMU
+make iso-run GPU=venus OUTPUT=target/live-games.iso   # play in QEMU
 ```
 
 The first build downloads the release of SuperTuxKart with all tracks (726 MB).
 `games-test` plays tones through SDL and OpenAL on both kinds of sound card and
 checks the recording. Then the computer drives a race with three karts.
+`games-venus-test` needs the D-Bus display of QEMU and a GPU on the host. It leaves
+pictures of both races in `target/venus`.
 
 ## Play
 
@@ -37,6 +41,18 @@ To go straight to a race:
 ```sh
 supertuxkart --track=olivermath --numkarts=5 --laps=3 --race-now
 ```
+
+### Vulkan
+
+```sh
+supertuxkart --render-driver=vulkan
+```
+
+The game remembers this. `--render-driver=opengl` goes back, and so does *Render
+driver* in Options, Graphics, Custom settings. In QEMU, this needs `GPU=venus`, see
+[Vulkan](usage.md#vulkan).
+
+### Best graphics
 
 An RX 570 also runs the best graphics at about 100 frames per second. Raise
 the level in Options, Graphics, or start the game with:

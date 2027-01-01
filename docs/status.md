@@ -56,6 +56,9 @@ run inside QEMU. The current codebase includes:
   DMA fault quarantine), `saeos.iommu=` / `saeos.iommu.intremap=` /
   `saeos.iommu.ats=` / `saeos.x2apic=` policy control, `/proc/iommu`, and
   per-CPU `/proc/interrupts`
+- Graphics for programs: OpenGL ES and Vulkan with Mesa on an AMD RX 570, and on
+  the GPU of the host in QEMU through VirGL and Venus. [Hyprland](hyprland.md) and
+  [SuperTuxKart](games.md) use them
 - QEMU E1000 Ethernet, DHCPv4, UDP sockets, DNS lookup, and userspace `ping`
 - Sound: Intel HD Audio and AC'97 drivers behind `/dev/dsp` (the OSS
   interface), with sample-rate conversion, and `play` for WAV files

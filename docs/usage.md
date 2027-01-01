@@ -327,10 +327,10 @@ VirGL capability set. `fbtest` still uses the 2D presentation path.
 
 Programs draw through `/dev/dri/renderD128`, which has the interface of Linux's
 `virtio_gpu` driver for Mesa: buffers, command streams, DMA-BUFs, sync files and
-sync objects with timelines. Blob resources, other context types than VirGL and
-Vulkan (Venus) are not supported. All programs together can use 1 GiB of guest
+sync objects with timelines. All programs together can use 1 GiB of guest
 memory for buffers. A compositor shows its DMA-BUFs without a copy. See
-[Hyprland](hyprland.md#in-qemu) for a desktop.
+[Hyprland](hyprland.md#in-qemu) for a desktop. There are no blobs in guest memory,
+and contexts are for VirGL or Vulkan only.
 
 `make virgl-test` checks the render node by itself: transfers, sharing, fences,
 bad requests, memory that comes back and clients that get killed.
@@ -355,6 +355,35 @@ mode. In the VirGL test, each framebuffer's dimensions are checked
 against the mode reported for that adapter in `/proc/fb`.
 See the [QEMU VirGL documentation](https://www.qemu.org/docs/master/system/devices/virtio/virtio-gpu.html#virtio-gpu-virglrenderer)
 for host requirements.
+
+### Vulkan
+
+Mesa's Venus driver passes Vulkan calls to the GPU of the host. QEMU 9.2 or newer
+must be told to offer this, and `GPU=venus` does so:
+
+```sh
+make iso ISO_PROFILE=hyprland OUTPUT=target/live-hyprland.iso
+make iso-run GPU=venus OUTPUT=target/live-hyprland.iso
+```
+
+Then run `vkcube` in a terminal. `make run GPU=venus` is the same for the other
+images. In your own QEMU command, add `blob=on,venus=on,hostmem=4G` to
+`virtio-vga-gl` or `virtio-gpu-gl-pci`. libvirt has no setting for it. Without these
+options the GPU only offers VirGL.
+
+`hostmem` is the size of a window in the address space of the guest, not memory that
+QEMU takes. Programs see Vulkan memory of the host through it. One program can use
+three quarters of the window. Games need gigabytes of it.
+
+A program in the guest that is out to break something gets further with Venus than
+with VirGL: its calls reach the Vulkan driver and the shader compiler of the
+host, in a process next to QEMU. Leave Venus off for guests you do not trust.
+
+`make venus-test` checks the host memory of the render node: mapping, sharing, bad
+requests, and clients that get killed on 4 CPUs while they use it.
+`make venus-vulkan-test` runs Vulkan programs without a window and checks that fences
+of several programs end independently. `make hyprland-venus-test` shows `vkcube` next
+to an OpenGL window. They need the D-Bus display of QEMU and a GPU on the host.
 
 ## Networking
 

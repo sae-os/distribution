@@ -14,6 +14,7 @@ without a copy.
 make hyprland-ports        # target/hyprland/sysroot
 make hyprland-test         # load it and check the config in QEMU
 make hyprland-virgl-test   # use it in QEMU, with the GPU of the host
+make hyprland-venus-test   # the same with a Vulkan program
 make iso ISO_PROFILE=hyprland OUTPUT=target/live-hyprland.iso
 make polaris-hyprland-iso  # original initramfs-only lab image
 ```
@@ -43,9 +44,14 @@ make iso-run OUTPUT=target/live-hyprland.iso
 QEMU opens a window. Log in as `sae`, and Hyprland starts in it. Ctrl+Alt+G gives
 the keyboard to the window or takes it back, so that keys with Super reach Hyprland.
 
+With `make iso-run GPU=venus`, programs can use [Vulkan](usage.md#vulkan) as well.
+Hyprland itself keeps drawing with OpenGL. Run `vkcube` in a terminal to try it. On an
+RX 570, Vulkan works without any option.
+
 In virt-manager, set *Video* to Virtio with *3D acceleration*, and *Display Spice*
-to listen type *None* with *OpenGL*. Keep the CPU on *host-passthrough* or the RNG
-device, since Hyprland needs random numbers from one of them.
+to listen type *None* with *OpenGL*. It has no setting for Vulkan. Keep the CPU on
+*host-passthrough* or the RNG device, since Hyprland needs random numbers from one
+of them.
 
 ## Use it
 

@@ -97,6 +97,7 @@ Defaults are `BOOT=uefi MEM=2G SMP=1 GPU=virtio NET=e1000 RNG=true` and a
 persistent 4 GiB VirtIO disk at `target/disk.img`. KVM is auto-detected.
 `MEM` takes precedence over the legacy `RUN_MEM`. Select `GPU=gop` for
 firmware graphics alone or `GPU=virgl` for the multi-adapter GL setup.
+`GPU=venus` adds [Vulkan](usage.md#vulkan) to it.
 
 Extra `QEMU_ARGS` come last. Disable managed devices with `DISK=none`,
 `NET=none`, `GPU=none` or `RNG=false` before supplying replacements.
@@ -163,7 +164,8 @@ login for sae. Serial and other VTs keep their shells. Hyprland needs an RX 570,
 or QEMU with [VirGL](usage.md#virgl). See [Hyprland](hyprland.md).
 
 `make iso-run OUTPUT=target/live.iso` starts a live image in QEMU as a VirtIO
-disk, with VirGL, sound, 4 CPUs and 4 GiB of memory. `ISO_RUN_DISPLAY`,
+disk, with VirGL, sound, 4 CPUs and 4 GiB of memory. `GPU=venus` adds
+[Vulkan](usage.md#vulkan). `ISO_RUN_DISPLAY`,
 `ISO_RUN_SOUND`, `BOOT` and `QEMU_ARGS` change the machine. An emulated optical
 drive also works, but loads programs many times slower.
 
