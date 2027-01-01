@@ -9,12 +9,13 @@ iso iso-config:
 	elif [ -t 0 ] && [ -t 1 ] && [ "$(GNU_CORE_UTILS_ENABLED)" = "" ]; then python3 scripts/mkiso.py --make --tui; \
 	else $(MAKE) --no-print-directory iso-legacy; fi
 
-# A live ISO on a PC with sound and the GPU of the host, through VirGL. The card
-# and the tablet are those of virt-manager.
+# A live ISO on a PC with sound and the GPU of the host, through VirGL, and with
+# GPU=venus through Vulkan too. The card and the tablet are those of virt-manager.
 ISO_RUN_DISPLAY ?= sdl,gl=core
 ISO_RUN_SOUND ?= pipewire
+ISO_RUN_GPU_venus := $(COMMA)blob=on$(COMMA)venus=on$(COMMA)hostmem=4G
 ISO_RUN_MACHINE = -accel kvm -cpu host -smp 4 -m 4G -vga none \
-	-device virtio-vga-gl,xres=1280,yres=720 -device qemu-xhci -device usb-tablet \
+	-device virtio-vga-gl,xres=1280,yres=720$(ISO_RUN_GPU_$(GPU)) -device qemu-xhci -device usb-tablet \
 	-display $(ISO_RUN_DISPLAY) $(DEV_RNG) -audiodev $(ISO_RUN_SOUND),id=snd $(HDA_DEVICES)
 .PHONY: iso-run
 iso-run:

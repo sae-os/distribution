@@ -72,8 +72,10 @@ class LaunchTests(unittest.TestCase):
         for image in ("gpu", "sway", "wayland", "openssl", "dev", "base"):
             command = dry("debug", "IMAGE=" + image)
             self.assertIn("-S -gdb", command)
-            self.assertIn("--features serial\n", command)
+            self.assertIn('--features "serial"\n', command)
         self.assertIn("virtio-gpu-gl-pci", dry("dev", "GPU=virgl"))
+        self.assertNotIn("venus", dry("dev", "GPU=virgl"))
+        self.assertIn("blob=on,venus=on,hostmem=", dry("dev", "GPU=venus"))
         self.assertIn("run-qemu-ssh.sh", dry("run", "SSHD=true"))
         self.assertIn("initramfs-dev-gnu.cpio", dry("dev", "GNU_CORE_UTILS=y"))
 

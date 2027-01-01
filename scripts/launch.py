@@ -44,7 +44,7 @@ def machine(boot, action, image, ssh, raw):
     if accel == "true" and not available:
         raise ValueError("KVM unavailable, use KVM=false")
     kvm = available and accel != "false"
-    gpu = setting("GPU", "graphics", "gpu", "virtio virgl gop none")
+    gpu = setting("GPU", "graphics", "gpu", "virtio virgl venus gop none")
     net = setting("NET", "network", "device", "e1000 none")
     rng = setting("RNG", "devices", "rng", "true false")
     backend = setting("SOUND", "audio", "backend")
@@ -75,21 +75,23 @@ def machine(boot, action, image, ssh, raw):
         args += ["-cpu", "host" if kvm else "max"]
     if gpu == "none":
         args += ["-vga", "none", "-display", "none"]
-    elif gpu == "virgl":
+    elif gpu in ("virgl", "venus"):
+        # Vulkan needs a window for memory of the host.
+        venus = ",blob=on,venus=on,hostmem=4G" if gpu == "venus" else ""
         args += [
             "-display",
             setting("GPU_DISPLAY", "graphics", "display"),
             "-vga",
             "none",
             "-device",
-            "virtio-gpu-gl-pci,id=saeos-gpu-b,addr=0x06,disable-legacy=on,xres=800,yres=600",
+            "virtio-gpu-gl-pci,id=saeos-gpu-b,addr=0x06,disable-legacy=on,xres=800,yres=600" + venus,
             "-device",
             "VGA,addr=0x04",
         ]
         drivers.append("virtio-gpu-virgl")
     else:
         args += ["-vga", "std"]
-    if gpu in ("virtio", "virgl"):
+    if gpu in ("virtio", "virgl", "venus"):
         args += [
             "-device",
             "virtio-gpu-pci,id=saeos-gpu-a,addr=0x05,disable-legacy=on,xres=1024,yres=768",
