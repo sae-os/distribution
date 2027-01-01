@@ -348,10 +348,10 @@ on a required feature to review the selections that would have to change.
 Confirm with `y` or cancel with Esc. Use `d` for one default or `r` to reset
 all options. Enter opens a numeric field. Type a replacement and press Enter.
 
-Use `s` to save and exit. Press `q` to quit with a choice to save, discard
-or cancel if the configuration changed. Use `l` to load settings into the
-editor and `a` to save to a different file. The editor labels previously
-absent keys with `(NEW)` and experimental drivers with `(EXP)`.
+Use `s` to save and exit. Press `q` or Ctrl+C to quit with a choice to save,
+discard or cancel if the configuration changed. Use `l` to load settings into
+the editor and `a` to save a copy to a different file. The editor stays open
+after that, and `.config` is unchanged. The editor labels previously absent keys with `(NEW)` and experimental drivers with `(EXP)`.
 
 ### Inspecting a configuration
 
