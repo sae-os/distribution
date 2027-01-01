@@ -36,7 +36,8 @@ job.
 | `SAEOS_GPU_DEV` | Open this modeset device without a seat. There is no input. |
 
 With a render node, buffers come from GBM and reach the display without a
-copy. Without one, `CSaeosAllocator` gives buffers that the CPU draws into, but
+copy. If there are several GPUs, the backend prefers one that can show them. Without
+one, `CSaeosAllocator` gives buffers that the CPU draws into, but
 only to the swapchain of an output.
 
 On Polaris, Mesa has no format modifiers. Aquamarine then logs "Allocating with

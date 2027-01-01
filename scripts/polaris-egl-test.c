@@ -177,9 +177,10 @@ int main(int argc, char **argv) {
             REQUIRE(write(atoi(argv[2]), &id, 1) == 1);
             REQUIRE(read(atoi(argv[3]), &id, 1) == 1);
         }
-        REQUIRE(strstr(renderer, "polaris10") || strstr(renderer, "POLARIS10"));
+        int virgl = !strncmp(renderer, "virgl", 5);
+        REQUIRE(virgl || strstr(renderer, "polaris10") || strstr(renderer, "POLARIS10"));
 #ifdef __saeos__
-        REQUIRE(strstr(renderer, "ACO"));
+        REQUIRE(virgl || strstr(renderer, "ACO"));
 #endif
         render();
         REQUIRE(eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT));

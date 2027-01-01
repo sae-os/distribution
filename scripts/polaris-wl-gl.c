@@ -256,7 +256,8 @@ int main(int argc, char **argv) {
     printf("WAYLAND_GL_READY renderer=%s size=%dx%d\n",
            renderer ? renderer : "(null)", a.width, a.height);
     fflush(stdout);
-    REQUIRE(renderer && strstr(renderer, "polaris10") && strstr(renderer, "ACO"));
+    REQUIRE(renderer && (!strncmp(renderer, "virgl", 5) ||
+        (strstr(renderer, "polaris10") && strstr(renderer, "ACO"))));
 
     GLuint vs = compile_shader(GL_VERTEX_SHADER,
         "attribute vec2 p; attribute vec3 c; uniform float angle;"

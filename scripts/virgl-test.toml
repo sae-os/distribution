@@ -1,0 +1,5 @@
+# The image of `make virgl-test`.
+[[file]]
+source = "../target/virgl/virgl-test"
+target = "/bin/virgl-test"
+mode = 0o755

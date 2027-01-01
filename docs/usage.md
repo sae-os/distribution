@@ -323,8 +323,21 @@ make run BUILD=debug CMDLINE='saeos.fb=00:06.0' \
 
 List the GL adapter first so the SDL frontend can create its renderer context.
 `fbinfo` reports `render: VirGL` for the adapter offering the classic
-VirGL capability set. `fbtest` still uses the 2D presentation path. The
-kernel's separate VirGL test verifies rendering by clearing an offscreen
+VirGL capability set. `fbtest` still uses the 2D presentation path.
+
+Programs draw through `/dev/dri/renderD128`, which has the interface of Linux's
+`virtio_gpu` driver for Mesa: buffers, command streams, DMA-BUFs, sync files and
+sync objects with timelines. Blob resources, other context types than VirGL and
+Vulkan (Venus) are not supported. All programs together can use 1 GiB of guest
+memory for buffers. A compositor shows its DMA-BUFs without a copy. See
+[Hyprland](hyprland.md#in-qemu) for a desktop.
+
+`make virgl-test` checks the render node by itself: transfers, sharing, fences,
+bad requests, memory that comes back and clients that get killed.
+`make hyprland-virgl-test` adds Mesa, Aquamarine and Hyprland. Both use the D-Bus
+display of QEMU, so there is no window, but the host needs a GPU.
+
+The kernel's separate VirGL test verifies rendering by clearing an offscreen
 target twice and comparing every pixel after each readback.
 
 Run `make virtio-gpu-virgl-test` to check this on BIOS and UEFI. The test

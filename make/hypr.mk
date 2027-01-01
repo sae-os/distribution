@@ -38,8 +38,8 @@ polaris-hypr-iso: polaris-vulkan-sway-iso hypr-test-image
 	cat $(DESKTOP_DIR)/sway.cpio $(GL_DESKTOP_DIR)/gl-overlay.cpio $(VULKAN_DIR)/vk.cpio $(HYPR_DIR)/test/image.cpio | gzip -6 > $(HYPR_DIR)/hypr.gz
 	CMDLINE='loglevel=info saeos.amdgpu=desktop' ./scripts/make-iso.sh $(call kernel-file,bios,dev) $(call kernel-file,uefi,dev) $(HYPR_DIR)/hypr.gz $(HYPR_DIR)/hypr.iso
 
-# Hyprland with hyprctl and grim. It needs a GPU with OpenGL ES 3.2, so QEMU
-# only checks that it loads and accepts the config of the image.
+# Hyprland with hyprctl and grim. It needs a GPU with OpenGL ES 3.2. Without one,
+# QEMU only checks that it loads and accepts the config of the image.
 HYPRLAND_DIR := target/hyprland
 HYPRLAND_SHARE := $(HYPRLAND_DIR)/sysroot/usr/share/hypr
 .PHONY: hyprland-ports hyprland-wallpaper hyprland-test polaris-hyprland-iso
@@ -69,6 +69,33 @@ hyprland-test: hyprland-wallpaper hypr-test-image initramfs-sway-test
 	CMDLINE='init=/test/run -- hyprland' INITRAMFS=$(HYPRLAND_DIR)/test/all.cpio \
 	QEMU_TEST_EXPECT="$$(printf '%s\n' 'config ok' 'aq-test: all PASS')" \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) $(HYPR_QEMU)
+
+# The VirGL render node of a VirtIO GPU, by itself and with Hyprland. The GPU of
+# the host draws, through its render node. There is no window.
+VIRGL_DIR := target/virgl
+VIRGL_QEMU := -cpu host -smp 4 -m 2G -nic none $(DEV_RNG) $(VIRGL_GPU)
+# $1: kernel, $2: init and its arguments, $3: a line that QEMU must print
+define virgl-run
+	CMDLINE='init=$2' QEMU_TEST_EXPECT='$3' QEMU_TEST_DISPLAY=dbus,gl=core \
+		dbus-run-session -- ./scripts/run-qemu-test.sh $1 $(VIRGL_QEMU)
+endef
+
+.PHONY: virgl-test hyprland-virgl-test
+virgl-test: polaris-gl-sway-ports
+	mkdir -p $(VIRGL_DIR)
+	$(C_SDK)/saeos-cc -O2 -Wall -Werror -I$(GL_DESKTOP_DIR)/sysroot/usr/include -I$(GL_DESKTOP_DIR)/sysroot/usr/include/libdrm scripts/virgl-test.c -o $(VIRGL_DIR)/virgl-test
+	$(MKINITRAMFS) build scripts/virgl-test.toml -o $(VIRGL_DIR)/test.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu-virgl'
+	INITRAMFS=$(VIRGL_DIR)/test.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/bin/virgl-test,virgl-test: PASS)
+
+hyprland-virgl-test: hyprland-wallpaper hypr-test-image initramfs-sway-test
+	bash scripts/polaris-wl-gl.sh $(GL_DESKTOP_DIR) $(C_SDK)
+	$(call hyprland-image,virgl,--base $(DESKTOP_DIR)/sway.cpio --base $(HYPR_DIR)/test/image.cpio --exec $(GL_DESKTOP_DIR)/polaris-wl-gl=/bin/polaris-wl-gl)
+	cat $(DESKTOP_DIR)/sway.cpio $(HYPR_DIR)/test/image.cpio $(HYPRLAND_DIR)/virgl/image.cpio > $(HYPRLAND_DIR)/virgl/all.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),$(DESKTOP_FEATURES),user-test,virtio-gpu-virgl'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),$(DESKTOP_FEATURES),user-test,virtio-gpu-virgl'
+	INITRAMFS=$(HYPRLAND_DIR)/virgl/all.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- direct frames rounds switches revoked session,aq-test: all PASS)
+	INITRAMFS=$(HYPRLAND_DIR)/virgl/all.cpio $(call virgl-run,$(UEFI_TEST_IMAGE),/test/run -- session,aq-test: all PASS)
 
 # Lab only. Page faults are much slower in the debug kernel, and with them the
 # start of Hyprland.

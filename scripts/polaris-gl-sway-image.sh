@@ -9,16 +9,7 @@ p=$gl_dir/sysroot/usr
 gp=$gfx_dir/sysroot/usr
 
 mkdir -p "$gl_dir/apps" "$gl_dir/stripped/gbm"
-xdg_xml="$p/share/wayland-protocols/stable/xdg-shell/xdg-shell.xml"
-wayland-scanner client-header "$xdg_xml" "$gl_dir/apps/xdg-shell-client-protocol.h"
-wayland-scanner private-code "$xdg_xml" "$gl_dir/apps/xdg-shell-protocol.c"
-
-cc=("$sdk/saeos-cc" -O2 -Wall -Werror)
-"${cc[@]}" -pie -I"$p/include" -I"$gl_dir/apps" \
-    scripts/polaris-wl-gl.c "$gl_dir/apps/xdg-shell-protocol.c" \
-    -L"$p/lib" -lwayland-client -lwayland-egl -lEGL -lGLESv2 -lm \
-    -Wl,-rpath,/usr/lib -o "$gl_dir/polaris-wl-gl"
-
+bash scripts/polaris-wl-gl.sh "$gl_dir" "$sdk"
 bash scripts/polaris-mesa-image.sh "$gfx_dir" "$sdk"
 
 entry() {
