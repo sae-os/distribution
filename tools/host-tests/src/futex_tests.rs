@@ -255,19 +255,26 @@ fn tls_layout_handles_large_alignment_and_rejects_malformed_headers() {
     use crate::user_tls_layout::{TCB_SIZE, TlsLayout};
 
     // Malformed: file_size > memory_size or non-power-of-two alignment.
-    assert_eq!(TlsLayout::compute(64, 32, 8), None);
-    assert_eq!(TlsLayout::compute(0, 16, 6), None);
-    assert_eq!(TlsLayout::compute(0, u64::MAX, 16), None);
+    assert_eq!(TlsLayout::compute(64, 32, 8, 0), None);
+    assert_eq!(TlsLayout::compute(0, 16, 6, 0), None);
+    assert_eq!(TlsLayout::compute(0, u64::MAX, 16, 0), None);
 
     // Zero alignment treated as 1 (clamped up to 8).
-    let small = TlsLayout::compute(16, 32, 0).expect("valid small TLS");
+    let small = TlsLayout::compute(16, 32, 0, 0).expect("valid small TLS");
     let tp = small.thread_pointer_for_base(0x1000_0000).unwrap();
     assert_eq!(tp % 8, 0);
     assert!(tp - small.block_size >= 0x1000_0000);
     assert!(tp + TCB_SIZE <= 0x1000_0000 + small.total_map_size);
 
+    // A template that does not start at a multiple of its alignment.
+    let moved = TlsLayout::compute(0x18, 0x78, 16, 0x41_71b8).unwrap();
+    let tp = moved.thread_pointer_for_base(0x1000_0000).unwrap();
+    assert_eq!((tp % 16, moved.block_size), (0, 0x78));
+    let narrow = TlsLayout::compute(0, 4, 4, 0x1004).unwrap();
+    assert_eq!((narrow.block_size, narrow.align), (4, 8));
+
     // Large alignment (> 4096) with a 4096-aligned (but not 8192-aligned) base.
-    let big = TlsLayout::compute(32, 128, 8192).expect("valid 8192-aligned TLS");
+    let big = TlsLayout::compute(32, 128, 8192, 0).expect("valid 8192-aligned TLS");
     let base = 0x2000_1000; // 4 KiB aligned, NOT 8 KiB aligned
     let tp = big.thread_pointer_for_base(base).expect("aligned TP fits");
     assert_eq!(tp % 8192, 0);
