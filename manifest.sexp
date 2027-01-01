@@ -5,7 +5,7 @@
  (profile "userspace" (projects "userland" "runtime" "elf" "abi" "crypto" "c-api" "c-sdk" "account-data"))
  (project "elf" (path "sources/elf") (remote "https://github.com/sae-os/elf.git") (commit "4fb80f6dc22d7060a5a67210d06bfa046a8583b5"))
  (project "crypto" (path "sources/crypto") (remote "https://github.com/sae-os/crypto.git") (commit "a3dbb131a4942de4aae82dc9022f0a6d62a717a2"))
- (project "ratconf" (path "sources/ratconf") (remote "https://github.com/sae-os/ratconf.git") (commit "fecdbc8db527a17eaa267afcb4650cd7473c3224"))
+ (project "ratconf" (path "sources/ratconf") (remote "https://github.com/sae-os/ratconf.git") (commit "c230fe32d52a53d2ed5fb64bd98b06a831878ff5"))
  (project "mkinitramfs" (path "sources/mkinitramfs") (remote "https://github.com/sae-os/mkinitramfs.git") (commit "ca20258001b54ec0e94de0ca2a591353ef05952a"))
  (project "c-api" (path "sources/c-api") (remote "https://github.com/sae-os/c-api.git") (commit "759059c557b26bf3da7fb470fdc3424c3d6810d5"))
  (project "abi" (path "sources/abi") (remote "https://github.com/sae-os/abi.git") (commit "cfcfda0ec4983cc1d5bd53148b6af1b2ea1ea44b"))

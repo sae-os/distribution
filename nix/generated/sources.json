@@ -1,7 +1,7 @@
 {
   "inputs": {
-    "manifest.lock": "4c7aa0cb5ef172a0bd71235c5d40c6af0924189f8767b49df3d17a3e3f839002",
-    "manifest.sexp": "bcd00acd8b67124ae836d2a7c3c8189c931d690291f37d883b32c0a8e58570d3"
+    "manifest.lock": "f792cbac4afa47f54755a69df2e9898ec50337f177d542c4992420b84c0a03e4",
+    "manifest.sexp": "ecd6ffbc81b4bcbe63c14535f7e6ab2f580fb7c751f653c5f8cedbdeb941a38d"
   },
   "projects": [
     {
@@ -29,15 +29,15 @@
       }
     },
     {
-      "commit": "fecdbc8db527a17eaa267afcb4650cd7473c3224",
-      "hash": "sha256-etPLZ51s18JMeXTjwzZHpP+IUSdsgHXrC4yCOzGgqfo=",
+      "commit": "c230fe32d52a53d2ed5fb64bd98b06a831878ff5",
+      "hash": "sha256-E0n2/tQQ9OXI7ZvbyZw7tb5o1hzZiVw0WI6w8t12T/k=",
       "id": "ratconf",
       "parent": null,
       "path": "sources/ratconf",
       "remote": "https://github.com/sae-os/ratconf.git",
       "selector": {
         "kind": "commit",
-        "value": "fecdbc8db527a17eaa267afcb4650cd7473c3224"
+        "value": "c230fe32d52a53d2ed5fb64bd98b06a831878ff5"
       }
     },
     {

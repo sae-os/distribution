@@ -60,8 +60,8 @@
   (pin "ratconf"
     (path "sources/ratconf")
     (remote "https://github.com/sae-os/ratconf.git")
-    (commit "fecdbc8db527a17eaa267afcb4650cd7473c3224")
-    (oid "fecdbc8db527a17eaa267afcb4650cd7473c3224"))
+    (commit "c230fe32d52a53d2ed5fb64bd98b06a831878ff5")
+    (oid "c230fe32d52a53d2ed5fb64bd98b06a831878ff5"))
 
   (pin "runtime"
     (path "sources/runtime")
