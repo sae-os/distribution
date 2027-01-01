@@ -198,11 +198,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797861144,
-        "narHash": "sha256-8g3soPPfFUmHCYwA0s0EV50GyH2OBAC54La4TYvFQyE=",
+        "lastModified": 1798801796,
+        "narHash": "sha256-etPLZ51s18JMeXTjwzZHpP+IUSdsgHXrC4yCOzGgqfo=",
         "owner": "sae-os",
         "repo": "ratconf",
-        "rev": "2abd65f82baa1c2fed82c7c7ae74a7cf4c30cb40",
+        "rev": "fecdbc8db527a17eaa267afcb4650cd7473c3224",
         "type": "github"
       },
       "original": {

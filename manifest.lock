@@ -42,8 +42,8 @@
   (pin "kernel"
     (path "sources/kernel")
     (remote "https://github.com/sae-os/kernel.git")
-    (commit "8d657b9b19f0e6252a223cdb1fa899ed864a8220")
-    (oid "8d657b9b19f0e6252a223cdb1fa899ed864a8220"))
+    (commit "141c51055e5816d48335af39f8dca86b06d3cd80")
+    (oid "141c51055e5816d48335af39f8dca86b06d3cd80"))
 
   (pin "mkinitramfs"
     (path "sources/mkinitramfs")
@@ -60,8 +60,8 @@
   (pin "ratconf"
     (path "sources/ratconf")
     (remote "https://github.com/sae-os/ratconf.git")
-    (commit "67721dd3cbb9a00128bcf54395a7e9a0ec67b5bc")
-    (oid "67721dd3cbb9a00128bcf54395a7e9a0ec67b5bc"))
+    (commit "fecdbc8db527a17eaa267afcb4650cd7473c3224")
+    (oid "fecdbc8db527a17eaa267afcb4650cd7473c3224"))
 
   (pin "runtime"
     (path "sources/runtime")
