@@ -16,7 +16,7 @@ METRICS_RE = re.compile(
 
 TEST_FEATURES = (
     "serial,apic,apic-timer,pit,tsc,keyboard,ac97,hda,bochs-vbe,"
-    "procfs,kernel-shell,iommu,smp,virtio-rng,virtio-blk,vga-text,user-test"
+    "procfs,ext2,kernel-shell,iommu,smp,virtio-rng,virtio-blk,vga-text,user-test"
 )
 
 
@@ -36,14 +36,12 @@ def main():
 
     profile = "debug" if args.debug else "release"
     run_cmd(["make", "initramfs-test"])
-    build_cmd = [
-        "cargo", "build", "-p", "saeos",
-        "--target", "x86_64-unknown-none",
-        "--features", TEST_FEATURES,
-    ]
-    if not args.debug:
-        build_cmd.append("--release")
-    run_cmd(build_cmd)
+    run_cmd([
+        "make", "--no-print-directory", "-C", "sources/kernel", "bios",
+        f"O={Path('target').absolute()}",
+        f"PROFILE={'dev' if args.debug else 'release'}",
+        f"FEATURES={TEST_FEATURES}",
+    ])
 
     kernel = Path(f"target/x86_64-unknown-none/{profile}/saeos")
     initramfs = Path("target/initramfs-test.cpio")
