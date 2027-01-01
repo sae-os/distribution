@@ -25,3 +25,19 @@ games-test: games-test-image
 	$(call GAMES_SOUND,ac97) $(AC97_DEVICES)
 	CMDLINE='init=/test/run -- /usr/bin/supertuxkart --no-graphics --no-sound --track=olivermath --numkarts=3 --profile-laps=1' \
 	QEMU_TEST_EXPECT='Average FPS' $(call GAMES_TEST,race) -m 4G $(GAMES_RNG)
+
+# A race in Hyprland that the GPU of the host draws, with OpenGL and with Vulkan.
+# Pictures stay in $(VENUS_DIR).
+# $1: test, $2: picture
+define games-drawn
+	$(call empty-picture,$2)
+	INITRAMFS=$(GAMES_DIR)/test/drawn.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- $1,aq-test: all PASS,$(call VENUS_GPU,4G) -m 6G $(call PICTURE_DISK,$2))
+endef
+.PHONY: games-venus-test
+games-venus-test: games-test-image hyprland-venus-image
+	python3 $(HYPR_SRC)/image.py --base $(VENUS_DIR)/cube/all.cpio $(CXX_DIR)/stage $(GAMES_DIR)/sysroot $(GAMES_DIR)/test/drawn supertuxkart
+	printf '\n[[tree]]\nsource = "%s"\ntarget = "/"\n' $(abspath $(GAMES_DIR)/test/drawn/root) >> $(GAMES_DIR)/test/drawn/image.toml
+	$(MKINITRAMFS) build $(GAMES_DIR)/test/drawn/image.toml -o $(GAMES_DIR)/test/drawn/image.cpio
+	cat $(VENUS_DIR)/cube/all.cpio $(GAMES_DIR)/test/drawn/image.cpio > $(GAMES_DIR)/test/drawn.cpio
+	$(call games-drawn,race-vulkan,race-vulkan)
+	$(call games-drawn,race,race-opengl)

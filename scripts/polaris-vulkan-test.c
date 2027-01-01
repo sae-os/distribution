@@ -198,6 +198,33 @@ static int draw(VkDevice device, VkQueue queue, VkCommandPool pool, VkBuffer buf
     return 0;
 }
 
+/* The GPU to test. With VENUS, it is the one of the host in QEMU, which also
+   offers a renderer on its CPU. */
+static VkPhysicalDevice find_gpu(VkInstance instance) {
+    VkPhysicalDevice gpus[8];
+    uint32_t count = 8;
+    if (vkEnumeratePhysicalDevices(instance, &count, gpus) != VK_SUCCESS)
+        return VK_NULL_HANDLE;
+    for (uint32_t i = 0; i < count; i++) {
+        VkPhysicalDeviceDriverProperties driver = {
+            .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+        VkPhysicalDeviceProperties2 props = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+                                             .pNext = &driver};
+        vkGetPhysicalDeviceProperties2(gpus[i], &props);
+        printf("STAGE11 device=%s\n", props.properties.deviceName);
+#ifdef VENUS
+        if (driver.driverID == VK_DRIVER_ID_MESA_VENUS &&
+            props.properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU)
+            return gpus[i];
+#else
+        if (count == 1 && props.properties.vendorID == 0x1002 && props.properties.deviceID == 0x67df &&
+            strstr(props.properties.deviceName, "RADV"))
+            return gpus[i];
+#endif
+    }
+    return VK_NULL_HANDLE;
+}
+
 static int cycle(void) {
     VkApplicationInfo app = {.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
                              .apiVersion = VK_API_VERSION_1_3};
@@ -205,18 +232,11 @@ static int cycle(void) {
     VkInstanceCreateInfo ici = {.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
                                 .pApplicationInfo = &app};
     CHECK(vkCreateInstance(&ici, NULL, &instance));
-    VkPhysicalDevice gpu;
-    uint32_t count = 1;
-    CHECK(vkEnumeratePhysicalDevices(instance, &count, &gpu));
-    if (count != 1)
-        return 1;
-    VkPhysicalDeviceProperties props;
-    vkGetPhysicalDeviceProperties(gpu, &props);
-    printf("STAGE11 device=%s\n", props.deviceName);
-    if (props.vendorID != 0x1002 || props.deviceID != 0x67df || !strstr(props.deviceName, "RADV"))
+    VkPhysicalDevice gpu = find_gpu(instance);
+    if (!gpu)
         return 1;
     VkQueueFamilyProperties queues[16];
-    count = 16;
+    uint32_t count = 16;
     vkGetPhysicalDeviceQueueFamilyProperties(gpu, &count, queues);
     uint32_t family = 0;
     while (family < count && !(queues[family].queueFlags & VK_QUEUE_GRAPHICS_BIT))

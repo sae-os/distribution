@@ -1,0 +1,5 @@
+# The image of `make venus-test`.
+[[file]]
+source = "../target/venus/venus-test"
+target = "/bin/venus-test"
+mode = 0o755
