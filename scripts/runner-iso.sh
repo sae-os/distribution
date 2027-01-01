@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Boot a SaeOS ISO (scripts/make-iso.sh) in QEMU, the way real hardware
-# would: as a CD or as a USB stick it was written to, under BIOS or UEFI.
+# would: as a CD or as a USB stick it was written to, under BIOS or UEFI. A VirtIO
+# disk is much faster than both.
 # The command line and initramfs are inside the ISO.
 #
-# usage: ISO_FIRMWARE=bios|uefi ISO_MEDIUM=cdrom|usb runner-iso.sh ISO [qemu options...]
+# usage: ISO_FIRMWARE=bios|uefi ISO_MEDIUM=cdrom|usb|virtio runner-iso.sh ISO [qemu options...]
 set -euo pipefail
 
 if [ "$#" -lt 1 ]; then
-    echo "usage: ISO_FIRMWARE=bios|uefi ISO_MEDIUM=cdrom|usb $0 ISO [qemu options...]" >&2
+    echo "usage: ISO_FIRMWARE=bios|uefi ISO_MEDIUM=cdrom|usb|virtio $0 ISO [qemu options...]" >&2
     exit 2
 fi
 ISO="$1"
@@ -26,7 +27,8 @@ esac
 case "${ISO_MEDIUM:-usb}" in
     cdrom) MEDIUM=(-drive "if=none,id=disc,media=cdrom,readonly=on,format=raw,file=$ISO" -device ide-cd,drive=disc,bootindex=0) ;;
     usb) MEDIUM=(-drive "if=none,id=stick,readonly=on,format=raw,file=$ISO" -device qemu-xhci -device usb-storage,drive=stick,bootindex=0) ;;
-    *) echo "ISO_MEDIUM must be cdrom or usb" >&2; exit 2 ;;
+    virtio) MEDIUM=(-drive "if=none,id=disk,readonly=on,format=raw,file=$ISO" -device virtio-blk-pci,drive=disk,disable-legacy=on,bootindex=0) ;;
+    *) echo "ISO_MEDIUM must be cdrom, usb or virtio" >&2; exit 2 ;;
 esac
 
 echo "==> Booting $ISO as a ${ISO_MEDIUM:-usb} (${ISO_FIRMWARE:-uefi})"

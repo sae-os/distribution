@@ -30,6 +30,7 @@ gpm = true
 virtio_blk = true
 virtio_rng = true
 virtio_gpu = true
+virtio_gpu_virgl = true
 bochs_vbe = true
 e1000 = true
 

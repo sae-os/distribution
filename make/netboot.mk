@@ -9,6 +9,17 @@ iso iso-config:
 	elif [ -t 0 ] && [ -t 1 ] && [ "$(GNU_CORE_UTILS_ENABLED)" = "" ]; then python3 scripts/mkiso.py --make --tui; \
 	else $(MAKE) --no-print-directory iso-legacy; fi
 
+# A live ISO on a PC with sound and the GPU of the host, through VirGL. QEMU shows
+# the text console and the desktop in two windows.
+ISO_RUN_DISPLAY ?= sdl,gl=core
+ISO_RUN_SOUND ?= pipewire
+ISO_RUN_MACHINE = -accel kvm -cpu host -smp 4 -m 4G -vga none \
+	-device virtio-gpu-gl-pci,addr=0x06,disable-legacy=on,xres=1280,yres=720 -device VGA,addr=0x04 \
+	-display $(ISO_RUN_DISPLAY) $(DEV_RNG) -audiodev $(ISO_RUN_SOUND),id=snd $(HDA_DEVICES)
+.PHONY: iso-run
+iso-run:
+	ISO_FIRMWARE=$(or $(BOOT),uefi) ISO_MEDIUM=virtio ./scripts/runner-iso.sh $(or $(OUTPUT),$(ISO_IMAGE)) $(ISO_RUN_MACHINE) $(QEMU_ARGS)
+
 .PHONY: live-vulkan
 live-vulkan: polaris-vulkan-ports
 	SAEOS_CLANG=$(SAEOS_CLANG) bash scripts/polaris-vulkan-image.sh $(VULKAN_DIR) $(C_SDK)

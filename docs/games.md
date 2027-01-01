@@ -1,7 +1,7 @@
 # Games on SaeOS
 
-[SuperTuxKart](https://supertuxkart.net) 1.5 runs in Hyprland on an RX 570, with
-its modern renderer (OpenGL ES 3) and sound. It uses SDL 2.32.10 with the Wayland
+[SuperTuxKart](https://supertuxkart.net) 1.5 runs in Hyprland on an RX 570 or in
+QEMU, with its modern renderer (OpenGL ES 3) and sound. It uses SDL 2.32.10 with the Wayland
 and OSS (`/dev/dsp`) drivers of SDL. MojoAL turns OpenAL calls into SDL audio.
 
 ![A race in SuperTuxKart](images/supertuxkart.png)
@@ -12,17 +12,17 @@ and OSS (`/dev/dsp`) drivers of SDL. MojoAL turns OpenAL calls into SDL audio.
 make games-ports   # target/games/sysroot
 make games-test    # sound and a race without graphics in QEMU
 make iso ISO_PROFILE=games OUTPUT=target/live-games.iso
+make iso-run OUTPUT=target/live-games.iso   # play in QEMU
 ```
 
 The first build downloads the release of SuperTuxKart with all tracks (726 MB).
 `games-test` plays tones through SDL and OpenAL on both kinds of sound card and
-checks the recording. Then the computer drives a race with three karts. QEMU has
-no OpenGL ES 3 renderer, so graphics need a PC with an RX 570.
+checks the recording. Then the computer drives a race with three karts.
 
 ## Play
 
-Write the image to a USB stick or copy it to a Ventoy stick. See
-[Hyprland](hyprland.md) for the setup of the PC. Log in on `tty1`, open a
+Write the image to a USB stick or copy it to a Ventoy stick, or start it in QEMU.
+See [Hyprland](hyprland.md) for the setup of both. Log in on `tty1`, open a
 terminal with Super+Return and run:
 
 ```sh

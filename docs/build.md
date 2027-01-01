@@ -158,11 +158,16 @@ artifacts during development, run `python3 scripts/mkiso.py --profile sway
 The live image keeps writable configuration, home directories and early
 firmware in ramfs. It mounts system directories from a read-only SquashFS
 image on the ISO. The desktop session starts on tty1 after the normal
-login for sae. Serial and other VTs keep their shells. Hyprland requires
-supported Polaris hardware. See [Hyprland](hyprland.md).
+login for sae. Serial and other VTs keep their shells. Hyprland needs an RX 570,
+or QEMU with [VirGL](usage.md#virgl). See [Hyprland](hyprland.md).
 
-At boot, the kernel looks for the disk with the ID of this build, on USB
-sticks and on IDE and AHCI optical drives. If it finds none, it keeps looking
+`make iso-run OUTPUT=target/live.iso` starts a live image in QEMU as a VirtIO
+disk, with VirGL, sound, 4 CPUs and 4 GiB of memory. `ISO_RUN_DISPLAY`,
+`ISO_RUN_SOUND`, `BOOT` and `QEMU_ARGS` change the machine. An emulated optical
+drive also works, but loads programs many times slower.
+
+At boot, the kernel looks for the disk with the ID of this build, on VirtIO
+disks, USB sticks and IDE and AHCI optical drives. If it finds none, it keeps looking
 for 10 seconds, so a stick can connect late. It panics if there is still none
 or if two disks have the same ID. USB sticks must be in a port of the
 computer, since the driver does not support hubs. Leave the medium in the

@@ -19,6 +19,7 @@ help:
 	@echo "  prep-sshd sets the SaeOS development password; run SSHD=true starts QEMU with host SSH"
 	@echo "  iso: select live ports in a terminal, or set ISO_PROFILE=minimal|sway|hyprland|games|developer"
 	@echo "  iso-config: edit a selection   iso-legacy: original initramfs-only ISO"
+	@echo "  iso-run OUTPUT=target/live.iso (a live ISO in QEMU, with VirGL on the GPU of the host)"
 	@echo "  polaris-firmware polaris-initramfs polaris-iso (FIRMWARE_OFFLINE=1 for cached builds)"
 	@echo "  firmware-test (early loading and deferred callbacks, BIOS and UEFI)"
 	@echo "  lab-build lab-deploy lab-run lab-serial lab-status lab-stop (see docs/polaris.md)"

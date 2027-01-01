@@ -1,9 +1,10 @@
 # Hyprland on SaeOS
 
 [Hyprland](https://hypr.land) 0.57.2 runs on the RX 570 of the
-[hardware lab](polaris.md), on top of the [Aquamarine](aquamarine.md) backend.
-Its animations, blur, shadows and rounded corners run at 60 frames per second
-in 1280x720, and frames reach the display without a copy.
+[hardware lab](polaris.md) and [in QEMU](#in-qemu), on top of the
+[Aquamarine](aquamarine.md) backend. Its animations, blur, shadows and rounded
+corners run at 60 frames per second in 1280x720, and frames reach the display
+without a copy.
 
 ![Hyprland with foot](images/hyprland.png)
 
@@ -12,12 +13,15 @@ in 1280x720, and frames reach the display without a copy.
 ```sh
 make hyprland-ports        # target/hyprland/sysroot
 make hyprland-test         # load it and check the config in QEMU
+make hyprland-virgl-test   # use it in QEMU, with the GPU of the host
 make iso ISO_PROFILE=hyprland OUTPUT=target/live-hyprland.iso
 make polaris-hyprland-iso  # original initramfs-only lab image
 ```
 
-QEMU has no renderer with OpenGL ES 3.2, so `hyprland-test` does not start the
-compositor. Both images need ImageMagick on the host, which scales the
+`hyprland-test` needs no GPU and does not start the compositor.
+`hyprland-virgl-test` opens windows, takes screenshots, switches terminals and
+measures the frame rate. It needs the D-Bus display of QEMU and a GPU on the host.
+Both images need ImageMagick on the host, which scales the
 wallpaper to the display. The original has 7680x4320 pixels, and decoding it
 would add 5 seconds and 130 MiB to every start.
 
@@ -25,6 +29,20 @@ would add 5 seconds and 130 MiB to every start.
 Hyprland, it builds hyprlang, hyprgraphics, hyprcursor, Lua 5.5, re2, muParser,
 Little CMS, glslang, libzip, glaze, toml++ and grim. The image has their
 licenses in `/usr/share/licenses`.
+
+## In QEMU
+
+The same live image runs on an RX 570 and in QEMU, where the GPU of the host does
+the drawing through [VirGL](usage.md#virgl).
+
+```sh
+make iso ISO_PROFILE=hyprland OUTPUT=target/live-hyprland.iso
+make iso-run OUTPUT=target/live-hyprland.iso
+```
+
+QEMU opens a window with the text console and one for the desktop. Log in as `sae`
+in the first one. Hyprland then starts in the second one. Ctrl+Alt+G gives the
+keyboard to the window or takes it back, so that keys with Super reach Hyprland.
 
 ## Use it
 
