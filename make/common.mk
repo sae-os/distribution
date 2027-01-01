@@ -3,7 +3,16 @@
 ifeq ($(origin RATCONF),undefined)
 RATCONF := ratconf
 ifneq ($(wildcard sources/ratconf/Cargo.toml),)
-ifeq ($(shell cargo metadata --no-deps --format-version 1 >/dev/null 2>&1 && echo yes),yes)
+# Reuse an up-to-date local tool on the normal development path. Defer to
+# Cargo for custom targets, build flags, or changes to source and manifests.
+ratconf-bin := target/debug/ratconf
+ratconf-inputs := Cargo.toml Cargo.lock rust-toolchain.toml .cargo/config.toml sources/ratconf/Cargo.toml sources/ratconf/src
+ifeq ($(strip $(CARGO_TARGET_DIR)$(CARGO_BUILD_TARGET)$(RUSTFLAGS)$(CARGO_ENCODED_RUSTFLAGS)),)
+ratconf-current := $(shell test -x $(ratconf-bin) && test -z "$$(find $(ratconf-inputs) -newer $(ratconf-bin) -print -quit 2>/dev/null)" && echo yes)
+endif
+ifeq ($(ratconf-current),yes)
+RATCONF := $(ratconf-bin)
+else ifeq ($(shell cargo metadata --no-deps --format-version 1 >/dev/null 2>&1 && echo yes),yes)
 RATCONF := cargo run --quiet -p ratconf --
 endif
 endif
@@ -20,9 +29,13 @@ check-choice = $(if $(and $(filter 1,$(words $($1))),$(filter $2,$($1))),,$(erro
 # Fetch the selection once, after olddefconfig has finished. A Ratconf
 # failure must never silently become a kernel with no configured features.
 define read-features
-$(eval FEATURES := $(shell $(RATCONF) features))$(if $(filter-out 0,$(.SHELLSTATUS)),$(error Cannot resolve kernel features))$(FEATURES)
+$(eval kernel-settings := $(shell $(RATCONF) build-settings))\
+$(if $(filter-out 0,$(.SHELLSTATUS)),$(error Cannot resolve kernel features))\
+$(eval export SAEOS_LIMITS := $(firstword $(kernel-settings)))\
+$(eval FEATURES := $(word 2,$(kernel-settings)))\
+$(FEATURES)
 endef
-FEATURES = $(read-features)
+FEATURES = $(strip $(read-features))
 KERNEL_MAKE = $(MAKE) --no-print-directory -C sources/kernel O="$(abspath target)"
 
 # Firmware names are also the public kernel targets.

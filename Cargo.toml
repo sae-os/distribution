@@ -40,3 +40,8 @@ default-members = [
 
 [workspace.package]
 edition = "2024"
+
+# Ratconf parses the full kernel schema on every build. Optimize the parser
+# once while keeping the editor and other workspace code quick to rebuild.
+[profile.dev.package.toml_edit]
+opt-level = 2

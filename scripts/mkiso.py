@@ -353,11 +353,12 @@ def build(profile, ports, args):
     if not re.fullmatch("[A-Za-z0-9_-]+", kernel):
         raise ValueError("invalid kernel profile")
     config = ".config" if kernel == "current" else f"configs/{kernel}.toml"
-    features = subprocess.check_output(
-        ["cargo", "run", "--quiet", "-p", "ratconf", "--", "--config", config, "features"],
+    settings = subprocess.check_output(
+        ["cargo", "run", "--quiet", "-p", "ratconf", "--", "--config", config, "build-settings"],
         text=True,
     ).strip()
-    required = {"usb-storage"} | {
+    limits, _, features = settings.partition(" ")
+    required = {"usb-storage", "live-media", "initramfs-gzip"} | {
         f for k in reasons for f in ports[k].get("features", [])
     }
     missing = required - set(features.split(","))
@@ -380,6 +381,7 @@ def build(profile, ports, args):
             "uefi",
             "PROFILE=dev-kernel",
             "FEATURES=" + features,
+            "SAEOS_LIMITS=" + limits,
         )
     payload = Payload()
     for key in reasons:

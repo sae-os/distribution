@@ -25,6 +25,7 @@ help:
 	@echo "  lab-build lab-deploy lab-run lab-serial lab-status lab-stop (see docs/polaris.md)"
 	@echo "  netboot netboot-serve netboot-test (PXE with BOOT_TYPE=bios|uefi, optional IS_DEV=y, GNU_CORE_UTILS=y and UEFI SWAY=y)"
 	@echo "  menuconfig defconfig randconfig [KCONFIG_SEED=0xDEADBEEF] tinyconfig olddefconfig savedefconfig"
+	@echo "  oldconfig listnewconfig allnoconfig allyesconfig config-check config-features config-diff"
 	@echo "  test boot-test iommu-test smp-test smp-stress user-test net-test net-peer-test tcp-test ssh-test rng-test usb-keyboard-test sound-test fb-test virtio-gpu-test badapple-test iso-test usb-keyboard-iso host-test miri mm-stress mm-stress-uefi mm-guard-test fault-test panic-lock-test"
 	@echo "  fb-multi-test modeset-test gpu-modeset-test virtio-gpu-virgl-test (the VirGL test needs a QEMU OpenGL display backend)"
 	@echo "  virgl-test hyprland-virgl-test (VirGL render node and Hyprland, needs the D-Bus display and a GPU on the host)"

@@ -1,3 +1,8 @@
+[kernel.limits]
+max_cpus = 64
+log_kib = 128
+scrollback = 500
+
 [kernel.scheduler]
 selftest = false
 debug = false
@@ -18,24 +23,34 @@ guard_test = false
 allocator_stats = false
 
 [kernel.drivers]
-usb_storage = true
-usb_keyboard = true
-usb_mouse = true
-amdgpu = true
 serial = true
 framebuffer = true
 vga_text = true
 keyboard = true
 gpm = true
-virtio_blk = true
-virtio_rng = true
-virtio_gpu = true
-virtio_gpu_virgl = true
 bochs_vbe = true
 e1000 = true
+virtio_blk = true
+virtio_rng = true
+firmware = true
+atapi = true
+ahci_atapi = true
+gpt = true
+virtio_gpu = true
+virtio_gpu_virgl = true
+amdgpu = true
+usb_keyboard = true
+usb_mouse = true
+usb_storage = true
+vfio = true
+
+[kernel.net]
+ipv4 = false
+dhcp = true
 
 [kernel.arch.x86_64]
 apic = true
+smp = true
 iommu = true
 
 [kernel.sound]
@@ -44,6 +59,16 @@ hda = true
 
 [kernel.fs]
 procfs = true
+sysctl = true
+crypto_user_api = true
+iso9660 = true
+squashfs = true
+exfat = true
+sysfs = true
+initramfs_gzip = true
+live_media = true
+kmsg = true
+ext2 = true
 
 [kernel.shell]
 kernel_shell = true
@@ -54,3 +79,6 @@ user_test = false
 fault_test = false
 panic_lock_test = false
 qemu_exit = false
+firmware_test = false
+perf = true
+backtrace = true

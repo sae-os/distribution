@@ -14,9 +14,9 @@ define net_tests
 endef
 
 net-test: initramfs-test
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000,dhcp'
 	$(call net_tests,$(BIOS_TEST_IMAGE))
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000,dhcp'
 	$(call net_tests,$(UEFI_TEST_IMAGE))
 
 # The DNS fixture uses a private inherited socket, with no external resolver.
@@ -36,16 +36,16 @@ define tcp_test
 endef
 
 tcp-test: initramfs-test
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000,dhcp'
 	$(call tcp_test,$(BIOS_TEST_IMAGE))
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000,dhcp'
 	$(call tcp_test,$(UEFI_TEST_IMAGE))
 
 ssh-test: initramfs-test
 	python3 scripts/test_ssh_probe.py
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000,dhcp'
 	INITRAMFS=$(INITRAMFS_TEST_IMAGE) python3 ./scripts/ssh-test.py $(BIOS_TEST_IMAGE)
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000,dhcp'
 	INITRAMFS=$(INITRAMFS_TEST_IMAGE) python3 ./scripts/ssh-test.py $(UEFI_TEST_IMAGE)
 
 RNG_NO_CPU := -cpu max$(COMMA)-rdrand
@@ -59,7 +59,7 @@ define rng_tests
 endef
 
 rng-test: initramfs-test
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000,virtio-rng'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000,dhcp,virtio-rng'
 	$(call rng_tests,$(BIOS_TEST_IMAGE))
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000,virtio-rng'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000,dhcp,virtio-rng'
 	$(call rng_tests,$(UEFI_TEST_IMAGE))

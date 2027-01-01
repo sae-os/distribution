@@ -1,3 +1,8 @@
+[kernel.limits]
+max_cpus = 64
+log_kib = 128
+scrollback = 500
+
 [kernel.scheduler]
 selftest = false
 debug = false
@@ -23,13 +28,29 @@ framebuffer = false
 vga_text = true
 keyboard = false
 gpm = false
-usb_mouse = false
 bochs_vbe = false
 e1000 = false
+virtio_blk = false
 virtio_rng = false
+firmware = false
+atapi = false
+ahci_atapi = false
+gpt = false
+virtio_gpu = false
+virtio_gpu_virgl = false
+amdgpu = false
+usb_keyboard = false
+usb_mouse = false
+usb_storage = false
+vfio = false
+
+[kernel.net]
+ipv4 = false
+dhcp = false
 
 [kernel.arch.x86_64]
 apic = false
+smp = false
 iommu = false
 
 [kernel.sound]
@@ -38,6 +59,16 @@ hda = false
 
 [kernel.fs]
 procfs = false
+sysctl = false
+crypto_user_api = false
+iso9660 = false
+squashfs = false
+exfat = false
+sysfs = false
+initramfs_gzip = false
+live_media = false
+kmsg = false
+ext2 = false
 
 [kernel.shell]
 kernel_shell = false
@@ -48,3 +79,6 @@ user_test = false
 fault_test = false
 panic_lock_test = false
 qemu_exit = false
+firmware_test = false
+perf = false
+backtrace = false

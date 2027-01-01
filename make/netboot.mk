@@ -50,7 +50,7 @@ NETBOOT_PROFILE := $(if $(IS_DEV_ENABLED),$(DEV_KERNEL_PROFILE),dev)
 NETBOOT_KERNEL := $(call kernel-file,$(BOOT_TYPE),$(NETBOOT_PROFILE))
 NETBOOT_FEATURES = $(FEATURES)
 ifneq ($(IS_DEV_ENABLED),)
-NETBOOT_FEATURES += e1000,rtc,virtio-rng,virtio-blk
+NETBOOT_FEATURES += e1000,dhcp,rtc,virtio-rng,virtio-blk,gpt,ext2
 endif
 ifeq ($(SWAY),y)
 ifneq ($(filter netboot netboot-serve netboot-test,$(MAKECMDGOALS)),)

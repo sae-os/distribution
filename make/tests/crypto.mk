@@ -48,9 +48,9 @@ aead-miri:
 	cargo miri test -p host-tests aead_authentication_failure_never_invokes_output_and_consumes_request
 
 openssl-test: initramfs-openssl openssl-test-bin
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000,dhcp'
 	python3 scripts/openssl-test.py ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/debug/$(KERNEL) $(if $(filter false,$(KVM)),--no-kvm,)
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000,dhcp'
 	python3 scripts/openssl-test.py ./scripts/runner-uefi-x86_64.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi $(if $(filter false,$(KVM)),--no-kvm,)
 	$(MAKE) openssl-clock-test KVM=$(KVM)
 
@@ -71,9 +71,9 @@ openssl-test-bin: openssl-port
 	./scripts/check-user-elf.sh $(C_PORTS)/allocation-test
 
 openssl-clock-test: initramfs-openssl openssl-test-bin
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,e1000,dhcp'
 	python3 scripts/openssl-test.py ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/debug/$(KERNEL) --no-clock $(if $(filter false,$(KVM)),--no-kvm,)
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,e1000,dhcp'
 	python3 scripts/openssl-test.py ./scripts/runner-uefi-x86_64.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi --no-clock $(if $(filter false,$(KVM)),--no-kvm,)
 
 .PHONY: openssl-build-test

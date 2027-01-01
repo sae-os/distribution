@@ -282,7 +282,7 @@ native-dynamic-lua-test: LUA_TEST_FLAGS = -DDYNAMIC_LUA
 native-dynamic-lua-test: export DYNAMIC_LUA_TEST = 1
 native-lua-test native-dynamic-lua-test ldso-bench: initramfs-dev $(LUA_DISTFILE)
 	$(C_SDK)/saeos-cc -O2 -Wall -Wextra -Werror $(LUA_TEST_FLAGS) sources/ports/llvm/native-test.c -o target/native-toolchain/native-test
-	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),e1000,rtc,user-test'
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),e1000,dhcp,rtc,user-test'
 	python3 scripts/native-lua-test.py ./scripts/runner-bios-x86_64.sh target/$(BIOS_TARGET)/debug/$(KERNEL) $(LUA_DISTFILE) $(if $(filter true,$(KVM)),--kvm)
-	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),e1000,rtc,user-test'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),e1000,dhcp,rtc,user-test'
 	python3 scripts/native-lua-test.py ./scripts/runner-uefi-x86_64.sh target/$(UEFI_TARGET)/debug/$(KERNEL).efi $(LUA_DISTFILE) $(if $(filter true,$(KVM)),--kvm)

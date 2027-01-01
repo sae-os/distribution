@@ -1,5 +1,5 @@
 # Fixed feature sets for the automated QEMU tests, independent of .config.
-TEST_FEATURES := serial,apic,apic-timer,pit,tsc,keyboard,ac97,hda,bochs-vbe,procfs,kernel-shell,iommu,smp,virtio-rng,virtio-blk
+TEST_FEATURES := ext2,iso9660,squashfs,exfat,sysfs,initramfs-gzip,live-media,kmsg,vfio,firmware,atapi,ahci-atapi,gpt,perf,backtrace,serial,apic,apic-timer,pit,tsc,keyboard,ac97,hda,bochs-vbe,procfs,kernel-shell,iommu,smp,virtio-rng,virtio-blk
 # The fewest features a kernel builds with (configs/tinyconfig.toml).
 TINY_FEATURES := serial,vga-text
 BIOS_TEST_FEATURES := $(TEST_FEATURES),vga-text

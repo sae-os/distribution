@@ -18,3 +18,16 @@ savedefconfig:
 .PHONY: randconfig
 randconfig:
 	$(RATCONF) randconfig
+
+.PHONY: oldconfig listnewconfig allnoconfig allyesconfig config-check config-features config-diff
+oldconfig listnewconfig allnoconfig allyesconfig:
+	$(RATCONF) $@
+
+config-check:
+	$(RATCONF) check
+
+config-features:
+	$(RATCONF) effective
+
+config-diff:
+	$(RATCONF) diff
