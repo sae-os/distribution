@@ -10,7 +10,26 @@ case "$version" in
 esac
 dir=target/ldso-history/$release
 mkdir -p "$dir"
-git archive "$release" | tar -x -C "$dir"
+# These releases predate the repository split. Prefer local history, then
+# fetch only the pinned commit into a private cache outside the checkout's Git DB.
+repo=${SAEOS_HISTORY_REPO:-}
+if [[ -z $repo ]]; then
+    for candidate in . ../saeos; do
+        if git -C "$candidate" cat-file -e "$release^{commit}" 2>/dev/null; then
+            repo=$candidate
+            break
+        fi
+    done
+fi
+if [[ -z $repo ]]; then
+    repo=target/ldso-history/$release.git
+    git init --quiet --bare "$repo"
+    if ! git -C "$repo" cat-file -e "$release^{commit}" 2>/dev/null; then
+        git -C "$repo" fetch --no-tags --depth=1 https://github.com/sae-os/saeos.git \
+            "$release:refs/heads/fixture"
+    fi
+fi
+git -C "$repo" archive "$release" | tar -x -C "$dir"
 cd "$dir"
 make dynamic-sdk
 sdk=target/saeos-sdk
@@ -29,4 +48,4 @@ int main(void) {
 C
 "$sdk/saeos-cc" -pie legacy.c -o legacy
 mkdir -p ../../"$version"
-cp legacy "$sdk"/lib/{libc.so.1,ld-saeos-x86_64.so.1} sources/c-sdk/lua.sh ../../"$version"/
+cp legacy "$sdk"/lib/{libc.so.1,ld-saeos-x86_64.so.1} userspace/c-sdk/lua.sh ../../"$version"/

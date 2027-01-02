@@ -66,6 +66,12 @@ flags apply only to the Cargo commands that need them.
 Use `make user-test`, `make ldso-test` and `make rust-test` to exercise
 the three configurations on BIOS and UEFI.
 
+The loader tests rebuild three releases from before the repository split.
+They look for the pinned commits in this checkout and then in `../saeos`.
+Missing commits are fetched from the original SaeOS repository and cached
+under `target/ldso-history`. For an offline build, set `SAEOS_HISTORY_REPO`
+to a local Git repository containing all three releases.
+
 ## How it works
 
 `sources/ports/rust/std.patch` adds SaeOS to the standard library, and `libc.patch`
