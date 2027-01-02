@@ -45,8 +45,13 @@ c-runtime-test:
 native-toolchain: c-sdk
 	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash sources/ports/llvm/build.sh $(C_SDK) $(C_PORTS)/distfiles target/native-toolchain
 
-dev-tools:
-	CARGO_TARGET_DIR=target/dev-tools $(USER_BUILD) -p coreutils --features native-dev --bin cc --bin tar --bin sha256sum
+# Cargo's compiler version alone does not identify our rebuilt static sysroot.
+dev-tools: rust-static-port
+	RUSTFLAGS="-Cmetadata=$$(cat target/rust-static/ready)" \
+	SAEOS_CLANG=$(SAEOS_CLANG) RUSTC=$(CURDIR)/target/rust-static/toolchain/bin/rustc \
+		CARGO_PROFILE_RELEASE_LTO=true CARGO_PROFILE_RELEASE_OPT_LEVEL=z \
+		CARGO_PROFILE_RELEASE_STRIP=symbols cargo build --release --locked \
+		--target-dir target/dev-tools --target $(RUST_TARGET) -p saeos-dev-tools
 	@for tool in cc tar sha256sum; do ./scripts/check-user-elf.sh target/dev-tools/$(RUST_TARGET)/release/$$tool || exit; done
 
 # Keep the developer image intact. Append a small benchmark archive to a copy.

@@ -5,7 +5,7 @@ kernel-check kernel-clippy: olddefconfig
 check: kernel-check check-std-lock sources/ratconf/Cargo.toml
 	cargo check -p ratconf
 	$(RATCONF) check
-	cargo check -p mkinitramfs
+	cargo check -p mkinitramfs -p saeos-dev-tools
 	cargo check -p saeos-c-api-core -p saeos-c-api-macros -p mkheaders
 	$(USER_CARGO) check -Zjson-target-spec -Zbuild-std=core,alloc --target $(USER_TARGET) -p libsaeos $(addprefix -p ,$(USER_PROGRAMS))
 	$(USER_CARGO) check -Zjson-target-spec -Zbuild-std=core,alloc --target $(USER_TARGET) -p libsaeos --features c-sdk
@@ -30,7 +30,7 @@ clippy: kernel-clippy
 	+$(KERNEL_MAKE) clippy-bios FEATURES='$(TINY_FEATURES)'
 	+$(KERNEL_MAKE) clippy-uefi FEATURES='$(TINY_FEATURES)'
 	cargo clippy -p ratconf -- -D warnings
-	cargo clippy -p mkinitramfs --all-targets -- -D warnings
+	cargo clippy -p mkinitramfs -p saeos-dev-tools --all-targets -- -D warnings
 	cargo clippy -p saeos-c-api-core -p saeos-c-api-macros -p mkheaders --all-targets -- -D warnings
 	$(USER_CARGO) clippy -Zjson-target-spec -Zbuild-std=core,alloc --target $(USER_TARGET) -p libsaeos $(addprefix -p ,$(USER_PROGRAMS)) -- -D warnings
 	$(USER_CARGO) clippy -Zjson-target-spec -Zbuild-std=core,alloc --target $(USER_TARGET) -p libsaeos --features c-sdk -- -D warnings

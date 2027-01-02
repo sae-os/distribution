@@ -11,6 +11,22 @@ builds the kernel at optimization level 2 with debug information, debug
 assertions and overflow checks. Set `DEV_KERNEL_PROFILE=dev` to single-step
 an unoptimized kernel or `DEV_KERNEL_PROFILE=release` for a release build.
 
+## Rust tools in the developer image
+
+`make dev-tools` builds `cc`, `tar` and `sha256sum` with
+[static Rust std](rust.md). Each runs without a shared library or loader.
+The build uses the C SDK and the pinned Rust sources. It does not build
+Clang itself. The guest `cc` command launches the installed `/bin/clang`.
+
+Run `cargo test -p saeos-dev-tools` for the host command tests. The
+`native-lua-test` and `native-dynamic-lua-test` make targets exercise
+the tools together in SaeOS on BIOS and UEFI.
+
+The minimal image still builds using only `core` and `alloc` for its
+Rust userspace. Its `curl` shares a socket and deadline API with the
+OpenSSL image. Its `sshd` uses the runtime's account, process and terminal
+interfaces. Both remain on that runtime.
+
 ## Dynamic C programs
 
 Guest `cc` builds PIE executables using `/lib/ld-saeos-x86_64.so.1` and

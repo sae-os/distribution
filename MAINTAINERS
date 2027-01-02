@@ -345,7 +345,7 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/c-sdk/saeos-cc
-F:	sources/userland/coreutils/src/bin/cc.rs
+F:	sources/userland/dev-tools/src/bin/cc.rs
 
 C SDK - LUA
 M:	Sreehari Anil <sreeharianil@saeos.dev>
@@ -413,6 +413,7 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/userland/coreutils/
+F:	sources/userland/dev-tools/
 
 CORE UTILITIES - AUDIO
 M:	Sreehari Anil <sreeharianil@saeos.dev>
@@ -471,7 +472,7 @@ CORE UTILITIES - TAR
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
-F:	sources/userland/coreutils/src/bin/tar.rs
+F:	sources/userland/dev-tools/src/bin/tar.rs
 
 CREDENTIALS
 M:	Sreehari Anil <sreeharianil@saeos.dev>

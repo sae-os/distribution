@@ -15,6 +15,7 @@ members = [
     "tools/host-tests",
     "sources/ratconf",
     "sources/userland/coreutils",
+    "sources/userland/dev-tools",
     "sources/userland/getty",
     "sources/userland/hello",
     "sources/userland/init",

@@ -98,8 +98,6 @@ version = "0.1.0"
 dependencies = [
  "libsaeos",
  "libsaeos-openssl",
- "miniz_oxide",
- "saeos-crypto",
 ]
 
 [[package]]
@@ -611,6 +609,14 @@ dependencies = [
 [[package]]
 name = "saeos-crypto"
 version = "0.1.0"
+
+[[package]]
+name = "saeos-dev-tools"
+version = "0.1.0"
+dependencies = [
+ "miniz_oxide",
+ "saeos-crypto",
+]
 
 [[package]]
 name = "saeos-elf"

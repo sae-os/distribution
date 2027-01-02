@@ -8,7 +8,7 @@ host-test:
 	cargo test -p host-tests
 	cargo test -p mkinitramfs
 	cargo test -p saeos-c-api-core
-	cargo test -p mkheaders
+	cargo test -p mkheaders -p saeos-dev-tools
 
 mm-test: host-test
 
