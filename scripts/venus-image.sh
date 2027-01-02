@@ -12,7 +12,7 @@ mkdir -p "$out"
 for shader in vert frag; do
     glslangValidator -V "shaders/polaris/offscreen.$shader" --vn "$shader" -o "$out/$shader.h"
 done
-"$cc" -O2 -Wall -Werror -DVENUS -I"$out" scripts/polaris-vulkan-test.c -lvulkan -o "$out/vk-test"
+"$cc" -O2 -Wall -Werror -DDRIVER=VK_DRIVER_ID_MESA_VENUS -I"$out" scripts/polaris-vulkan-test.c -lvulkan -o "$out/vk-test"
 "$cc" -O2 -Wall -Werror -I"$usr/include/libdrm" scripts/venus-fence-test.c -lvulkan -o "$out/fence-test"
 python3 sources/ports/hypr/image.py \
     --exec "$usr/lib/libvulkan_virtio.so=/usr/lib/libvulkan_virtio.so" \

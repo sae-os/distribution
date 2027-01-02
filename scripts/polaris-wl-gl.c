@@ -257,7 +257,7 @@ int main(int argc, char **argv) {
            renderer ? renderer : "(null)", a.width, a.height);
     fflush(stdout);
     REQUIRE(renderer && (!strncmp(renderer, "virgl", 5) ||
-        (strstr(renderer, "polaris10") && strstr(renderer, "ACO"))));
+        (strstr(renderer, "radeonsi") && strstr(renderer, "ACO"))));
 
     GLuint vs = compile_shader(GL_VERTEX_SHADER,
         "attribute vec2 p; attribute vec3 c; uniform float angle;"

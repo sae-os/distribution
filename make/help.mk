@@ -30,6 +30,7 @@ help:
 	@echo "  fb-multi-test modeset-test gpu-modeset-test virtio-gpu-virgl-test (the VirGL test needs a QEMU OpenGL display backend)"
 	@echo "  virgl-test hyprland-virgl-test (VirGL render node and Hyprland, needs the D-Bus display and a GPU on the host)"
 	@echo "  venus-test venus-vulkan-test hyprland-venus-test games-venus-test (the same for Vulkan: render node, programs without a window, vkcube, SuperTuxKart)"
+	@echo "  native-test native-mesa-test hyprland-native-test games-native-test (the same with the drivers of an AMD GPU in the guest)"
 	@echo "  compositor-test gpu-topology-test (the topology test needs a QEMU D-Bus display backend)"
 	@echo "  cxx-test hypr-test hyprland-test (shared C++ runtime; Aquamarine with its SaeOS backend, needs the D-Bus display too; Hyprland config)"
 	@echo "  kani-mapping kani-buddy (bounded Kani checks of production MM code)"

@@ -198,8 +198,8 @@ static int draw(VkDevice device, VkQueue queue, VkCommandPool pool, VkBuffer buf
     return 0;
 }
 
-/* The GPU to test. With VENUS, it is the one of the host in QEMU, which also
-   offers a renderer on its CPU. */
+/* The GPU to test. With DRIVER, it is the one of the host in QEMU, for which
+   there can be other drivers and a renderer on the CPU. */
 static VkPhysicalDevice find_gpu(VkInstance instance) {
     VkPhysicalDevice gpus[8];
     uint32_t count = 8;
@@ -212,8 +212,8 @@ static VkPhysicalDevice find_gpu(VkInstance instance) {
                                              .pNext = &driver};
         vkGetPhysicalDeviceProperties2(gpus[i], &props);
         printf("STAGE11 device=%s\n", props.properties.deviceName);
-#ifdef VENUS
-        if (driver.driverID == VK_DRIVER_ID_MESA_VENUS &&
+#ifdef DRIVER
+        if (driver.driverID == DRIVER &&
             props.properties.deviceType != VK_PHYSICAL_DEVICE_TYPE_CPU)
             return gpus[i];
 #else

@@ -27,17 +27,26 @@ games-test: games-test-image
 	QEMU_TEST_EXPECT='Average FPS' $(call GAMES_TEST,race) -m 4G $(GAMES_RNG)
 
 # A race in Hyprland that the GPU of the host draws, with OpenGL and with Vulkan.
-# Pictures stay in $(VENUS_DIR).
-# $1: test, $2: picture
+# Pictures stay in $(VENUS_DIR). The kernel is the one people play on, as loading
+# takes minutes with the checks of the other.
+# $1: test, $2: picture, $3: graphics card
 define games-drawn
 	$(call empty-picture,$2)
-	INITRAMFS=$(GAMES_DIR)/test/drawn.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- $1,aq-test: all PASS,$(call VENUS_GPU,4G) -m 6G $(call PICTURE_DISK,$2))
+	INITRAMFS=$(GAMES_DIR)/test/drawn.cpio $(call virgl-run,$(subst /debug/,/release/,$(BIOS_TEST_IMAGE)),/test/run -- $1,aq-test: all PASS,$3 -m 6G $(call PICTURE_DISK,$2))
 endef
-.PHONY: games-venus-test
-games-venus-test: games-test-image hyprland-venus-image
+.PHONY: games-drawn-image games-venus-test games-native-test
+games-drawn-image: games-test-image hyprland-venus-image
 	python3 $(HYPR_SRC)/image.py --base $(VENUS_DIR)/cube/all.cpio $(CXX_DIR)/stage $(GAMES_DIR)/sysroot $(GAMES_DIR)/test/drawn supertuxkart
 	printf '\n[[tree]]\nsource = "%s"\ntarget = "/"\n' $(abspath $(GAMES_DIR)/test/drawn/root) >> $(GAMES_DIR)/test/drawn/image.toml
 	$(MKINITRAMFS) build $(GAMES_DIR)/test/drawn/image.toml -o $(GAMES_DIR)/test/drawn/image.cpio
 	cat $(VENUS_DIR)/cube/all.cpio $(GAMES_DIR)/test/drawn/image.cpio > $(GAMES_DIR)/test/drawn.cpio
-	$(call games-drawn,race-vulkan,race-vulkan)
-	$(call games-drawn,race,race-opengl)
+	+$(KERNEL_MAKE) bios PROFILE=release FEATURES='$(BIOS_TEST_FEATURES),$(DESKTOP_FEATURES),user-test,virtio-gpu-virgl'
+
+games-venus-test: games-drawn-image
+	$(call games-drawn,race-vulkan,race-vulkan,$(call VENUS_GPU,4G))
+	$(call games-drawn,race,race-opengl,$(call VENUS_GPU,4G))
+
+# The same with the drivers for the GPU of the host in the guest.
+games-native-test: games-drawn-image
+	$(call games-drawn,race-vulkan-native,race-vulkan-native,$(call NATIVE_GPU,4G))
+	$(call games-drawn,race-native,race-opengl-native,$(call NATIVE_GPU,4G))

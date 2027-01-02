@@ -108,6 +108,23 @@ venus-test: polaris-gl-sway-ports
 	INITRAMFS=$(VENUS_DIR)/test.cpio $(call virgl-run,$(UEFI_TEST_IMAGE),/bin/venus-test -- 8192 5,venus-test: PASS,$(call VENUS_VGA,8G))
 	INITRAMFS=$(VENUS_DIR)/test.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/bin/venus-test -- 32 10,venus-test: PASS,$(call VENUS_GPU,32M) -smp 1)
 
+# The same for the host's own driver, which works for AMD GPUs so far.
+NATIVE_DIR := target/native
+NATIVE_OPTIONS := $(COMMA)blob=on$(COMMA)drm_native_context=on$(COMMA)hostmem=
+NATIVE_GPU = $(subst -gl-pci,-gl-pci$(NATIVE_OPTIONS)$1,$(VIRGL_GPU))
+NATIVE_VGA = $(VIRGL_VGA)$(NATIVE_OPTIONS)$1
+
+.PHONY: native-test
+native-test: polaris-gl-sway-ports
+	mkdir -p $(NATIVE_DIR)
+	$(C_SDK)/saeos-cc -O2 -Wall -Werror -I$(GL_DESKTOP_DIR)/sysroot/usr/include -I$(GL_DESKTOP_DIR)/sysroot/usr/include/libdrm scripts/native-test.c -o $(NATIVE_DIR)/native-test
+	$(MKINITRAMFS) build scripts/native-test.toml -o $(NATIVE_DIR)/test.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu-virgl'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu-virgl'
+	INITRAMFS=$(NATIVE_DIR)/test.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/bin/native-test -- 256 10,native-test: PASS,$(call NATIVE_GPU,256M))
+	INITRAMFS=$(NATIVE_DIR)/test.cpio $(call virgl-run,$(UEFI_TEST_IMAGE),/bin/native-test -- 8192 5,native-test: PASS,$(call NATIVE_VGA,8G))
+	INITRAMFS=$(NATIVE_DIR)/test.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/bin/native-test -- 32 10 venus,native-test: PASS,$(call NATIVE_GPU,32M$(COMMA)venus=on) -smp 1)
+
 # Vulkan programs without a window, on Mesa.
 VENUS_VULKAN = INITRAMFS=$(VENUS_DIR)/vulkan/image.cpio $(call virgl-run,$1,$2,$3,$4)
 .PHONY: venus-vulkan-test
@@ -121,6 +138,26 @@ venus-vulkan-test: cxx-port polaris-vulkan-ports
 	$(call VENUS_VULKAN,$(BIOS_TEST_IMAGE),/bin/vk-test -- 20,STAGE11 Vulkan PASS cycles=20,$(call VENUS_GPU,256M) -smp 1)
 	$(call VENUS_VULKAN,$(BIOS_TEST_IMAGE),/bin/fence-test,fence-test: PASS,$(call VENUS_GPU,256M))
 	$(call VENUS_VULKAN,$(UEFI_TEST_IMAGE),/bin/fence-test,fence-test: PASS,$(call VENUS_VGA,256M) -smp 1)
+
+# The same with the host's own driver, and OpenGL. Whoever asks for VirGL still
+# gets it.
+NATIVE_MESA = INITRAMFS=$(NATIVE_DIR)/mesa/image.cpio $(call virgl-run,$1,$2,$3,$4)
+.PHONY: native-mesa-test
+native-mesa-test: cxx-port polaris-vulkan-ports
+	bash scripts/native-image.sh $(GRAPHICS_DIR) $(VULKAN_DIR) $(C_SDK) $(CXX_DIR)/stage $(NATIVE_DIR)/mesa
+	$(MKINITRAMFS) build $(NATIVE_DIR)/mesa/gl/image.toml -o $(NATIVE_DIR)/mesa/gl/image.cpio
+	$(MKINITRAMFS) build $(NATIVE_DIR)/mesa/vulkan/image.toml -o $(NATIVE_DIR)/mesa/vulkan/image.cpio
+	cat $(NATIVE_DIR)/mesa/gl/image.cpio $(NATIVE_DIR)/mesa/vulkan/image.cpio > $(NATIVE_DIR)/mesa/image.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test,virtio-gpu-virgl'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),user-test,virtio-gpu-virgl'
+	$(call NATIVE_MESA,$(BIOS_TEST_IMAGE),/bin/vk-test -- 20,STAGE11 Vulkan PASS cycles=20,$(call NATIVE_GPU,256M))
+	$(call NATIVE_MESA,$(UEFI_TEST_IMAGE),/bin/vk-test -- 20,STAGE11 Vulkan PASS cycles=20,$(call NATIVE_VGA,8G))
+	$(call NATIVE_MESA,$(BIOS_TEST_IMAGE),/bin/vk-test -- 20,STAGE11 Vulkan PASS cycles=20,$(call NATIVE_GPU,256M) -smp 1)
+	$(call NATIVE_MESA,$(BIOS_TEST_IMAGE),/bin/queue-test,queue-test: PASS,$(call NATIVE_GPU,256M))
+	$(call NATIVE_MESA,$(UEFI_TEST_IMAGE),/bin/queue-test,queue-test: PASS,$(call NATIVE_VGA,8G) -smp 1)
+	$(call NATIVE_MESA,$(BIOS_TEST_IMAGE),/bin/egl-test -- 100,polaris-egl-test PASS cycles=100,$(call NATIVE_GPU,256M))
+	$(call NATIVE_MESA,$(BIOS_TEST_IMAGE),/bin/egl-test -- 20 virtio_gpu,polaris-egl-test PASS cycles=20,$(call NATIVE_GPU,256M))
+	$(call NATIVE_MESA,$(UEFI_TEST_IMAGE),/bin/egl-test -- 20 virtio_gpu,polaris-egl-test PASS cycles=20,$(VIRGL_VGA))
 
 .PHONY: hyprland-virgl-image
 hyprland-virgl-image: hyprland-wallpaper hypr-test-image initramfs-sway-test
@@ -149,7 +186,9 @@ hyprland-venus-image: hyprland-virgl-image polaris-vulkan-ports
 		--exec $(VULKAN_DIR)/vkcube=/bin/vkcube \
 		--exec $(VENUS_USR)/lib/libvulkan.so.1=/usr/lib/libvulkan.so.1 \
 		--exec $(VENUS_USR)/lib/libvulkan_virtio.so=/usr/lib/libvulkan_virtio.so \
+		--exec $(VENUS_USR)/lib/libvulkan_radeon.so=/usr/lib/libvulkan_radeon.so \
 		--file $(VENUS_USR)/share/vulkan/icd.d/virtio_icd.x86_64.json=/usr/share/vulkan/icd.d/virtio.json \
+		--file $(VENUS_USR)/share/vulkan/icd.d/radeon_icd.x86_64.json=/usr/share/vulkan/icd.d/radeon.json \
 		$(CXX_DIR)/stage $(VULKAN_DIR)/sysroot $(VENUS_DIR)/cube
 	$(MKINITRAMFS) build $(VENUS_DIR)/cube/image.toml -o $(VENUS_DIR)/cube/image.cpio
 	cat $(HYPRLAND_DIR)/virgl/all.cpio $(VENUS_DIR)/cube/image.cpio > $(VENUS_DIR)/cube/all.cpio
@@ -158,6 +197,13 @@ hyprland-venus-test: hyprland-venus-image
 	$(call empty-picture,cube)
 	INITRAMFS=$(VENUS_DIR)/cube/all.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- vulkan,aq-test: all PASS,$(call VENUS_GPU,256M))
 	INITRAMFS=$(VENUS_DIR)/cube/all.cpio $(call virgl-run,$(UEFI_TEST_IMAGE),/test/run -- vulkan,aq-test: all PASS,$(call VENUS_VGA,1G) $(call PICTURE_DISK,cube))
+
+.PHONY: hyprland-native-test
+hyprland-native-test: hyprland-venus-image
+	$(call empty-picture,native)
+	INITRAMFS=$(VENUS_DIR)/cube/all.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- direct frames rounds switches revoked session,aq-test: all PASS,$(call NATIVE_GPU,256M))
+	INITRAMFS=$(VENUS_DIR)/cube/all.cpio $(call virgl-run,$(BIOS_TEST_IMAGE),/test/run -- vulkan-native,aq-test: all PASS,$(call NATIVE_GPU,256M) -smp 1)
+	INITRAMFS=$(VENUS_DIR)/cube/all.cpio $(call virgl-run,$(UEFI_TEST_IMAGE),/test/run -- vulkan-native,aq-test: all PASS,$(call NATIVE_VGA,1G$(COMMA)xres=1366$(COMMA)yres=768) $(call PICTURE_DISK,native))
 
 # Lab only. Page faults are much slower in the debug kernel, and with them the
 # start of Hyprland.

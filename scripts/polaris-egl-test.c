@@ -155,7 +155,13 @@ int main(int argc, char **argv) {
         return 0;
     }
     int cycles = argc == 1 ? 1 : atoi(argv[1]);
-    REQUIRE(getuid() != 0 && cycles >= 1 && cycles <= 100);
+#ifdef NATIVE
+    /* The GPU of the host in QEMU, with its own driver or the one asked for. */
+    if (argc == 3) setenv("MESA_LOADER_DRIVER_OVERRIDE", argv[2], 1);
+#else
+    REQUIRE(getuid() != 0);
+#endif
+    REQUIRE(cycles >= 1 && cycles <= 100);
     EGLDisplay d = eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, NULL, NULL);
     REQUIRE(d != EGL_NO_DISPLAY && eglInitialize(d, NULL, NULL));
     const EGLint attrs[] = {EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT,
@@ -178,7 +184,11 @@ int main(int argc, char **argv) {
             REQUIRE(read(atoi(argv[3]), &id, 1) == 1);
         }
         int virgl = !strncmp(renderer, "virgl", 5);
+#ifdef NATIVE
+        REQUIRE(virgl == (argc == 3));
+#else
         REQUIRE(virgl || strstr(renderer, "polaris10") || strstr(renderer, "POLARIS10"));
+#endif
 #ifdef __saeos__
         REQUIRE(virgl || strstr(renderer, "ACO"));
 #endif

@@ -1,0 +1,5 @@
+# The image of `make native-test`.
+[[file]]
+source = "../target/native/native-test"
+target = "/bin/native-test"
+mode = 0o755
