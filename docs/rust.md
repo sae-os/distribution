@@ -16,11 +16,36 @@ The toolchain is the pinned nightly of this workspace with a library for SaeOS
 beside it. Nothing in `~/.rustup` changes. To use it as `cargo +saeos`, run
 `rustup toolchain link saeos target/rust/toolchain`.
 
-Programs built with `std` link to `libc.so.1` and `libunwind.so.1`. The live
+By default programs link to `libc.so.1` and `libunwind.so.1`. The live
 images have both. Cargo uses the toolchain's `libc` crate because the version
 on crates.io does not know SaeOS. If a `Cargo.lock` pins an older version, run
 `cargo update -p libc` once. A crate that asks for the name of the system may need a
 patch.
+
+## Static Rust programs
+
+Use the static toolchain for a standalone executable that runs without
+`/lib`. From the distribution root, with the path to your project's manifest:
+
+```sh
+make rust-static-port
+target/rust-static/toolchain/bin/cargo build --release \
+    --target x86_64-unknown-saeos --target-dir target/static-app \
+    --manifest-path /path/to/app/Cargo.toml
+```
+
+Keep Cargo output directories separate when switching toolchains. Both use
+the same target name. The static toolchain builds from the C SDK without
+the C++ port, shared libc, dynamic loader or libunwind. It uses a private
+copy of the C archive with its internal Rust symbols renamed so that libc
+and the application can each supply their own runtime.
+
+Static programs abort on panic, including inside `catch_unwind`. Backtraces
+are unavailable. Use the default toolchain for unwinding or shared libraries.
+After rebuilding the toolchain, use a clean Cargo output directory to pick up
+changes to libc and the standard library. For smaller executables
+try `opt-level = "z"`, `lto = true` and `strip = true` in the Cargo release
+profile.
 
 ## Building the base system
 
@@ -49,17 +74,24 @@ that crate from the C library itself. Few are written by hand, in
 `libc-extra.rs`. The build compiles all of them in Rust and in C and stops if a size,
 an offset or a value differs.
 
-The library is in the program, but the C library is not. So a program in Rust needs
-the version of `libc.so.1` that it was built with, or a later one.
+The default toolchain embeds Rust's standard library and links libc dynamically.
+It needs the version of `libc.so.1` it was built with or a later one.
 
 ## Tests
 
 ```sh
-make rust-test     # files, threads, panics, processes and sockets, three boots
-make rust-suite    # the tests of core, alloc and std that come with Rust
+make rust-test         # files, threads, panics, processes and sockets, three boots
+make rust-static-test  # same checks with no /lib, testing abort instead of unwind
+make rust-size         # compare stripped hello executables in bytes
+make rust-suite        # the tests of core, alloc and std that come with Rust
 ```
 
-`rust-suite` leaves out the tests in `sources/ports/rust/skip.txt`, which has a
+`rust-size` compares the base `no_std` program with the same greeting built
+by each Rust toolchain. The numbers exclude shared libraries. The static
+build also optimizes the standard library for size and omits backtraces,
+so the difference is not due to linking alone.
+
+`rust-suite` runs on the default unwinding toolchain. It leaves out the tests in `sources/ports/rust/skip.txt`, which has a
 reason for each. SaeOS has no hard links in memory, no time of the last access, no
 named pipes, no Unix datagrams, and no keepalive, linger or TTL for sockets. The tests
 of the network use IPv4 only, as there is no IPv6. Names of files must be UTF-8.

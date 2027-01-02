@@ -155,19 +155,45 @@ RUST_CARGO = SAEOS_CLANG=$(SAEOS_CLANG) CARGO_TARGET_DIR=$(RUST_DIR)/$(1) $(RUST
 RUST_TEST = INITRAMFS=$(RUST_DIR)/test/initramfs.cpio \
 	CMDLINE='loglevel=3 $(NET_STATIC) init=/test/rust' QEMU_TEST_TIMEOUT=120 \
 	QEMU_TEST_EXPECT='rust-test: all PASS' ./scripts/run-qemu-test.sh
-.PHONY: rust-port rust-test rust-suite ripgrep-port
+.PHONY: rust-port rust-test rust-suite ripgrep-port rust-static-port rust-static-test
 rust-port: cxx-port
 	SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/rust/build.sh $(C_SDK) $(CXX_DIR)/stage $(RUST_DIR)
 
+# The static sysroot only needs the C SDK. Keep it separate from the
+# unwinding sysroot even though both use the same target triple.
+rust-static-port rust-static-test: RUST_DIR := target/rust-static
+rust-static-port: c-sdk
+	SAEOS_NM=$(SAEOS_NM) SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/rust/build.sh $(C_SDK) static $(RUST_DIR)
+
+rust-static-test: RUST_IMAGE := static
+rust-static-test: rust-static-port
+rust-test: RUST_IMAGE := image
 rust-test: rust-port
+rust-test rust-static-test:
 	$(call RUST_CARGO,test) build --release --locked --target $(RUST_TARGET) \
 		--manifest-path sources/ports/rust/test/Cargo.toml
-	$(MKINITRAMFS) build sources/ports/rust/test/image.toml -o $(RUST_DIR)/test/initramfs.cpio
+	$(if $(filter rust-static-test,$@),./scripts/check-user-elf.sh $(RUST_DIR)/test/$(RUST_TARGET)/release/rust-test)
+	$(MKINITRAMFS) build sources/ports/rust/test/$(RUST_IMAGE).toml -o $(RUST_DIR)/test/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
 	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000'
 	$(RUST_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
 	$(RUST_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 1 $(LIBC_TEST_NET)
 	$(RUST_TEST) $(UEFI_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
+
+# Compare stripped executables without modifying any installed programs.
+.PHONY: rust-size
+rust-size: rust-port rust-static-port
+	$(USER_BUILD) -p hello
+	mkdir -p target/rust-size
+	llvm-strip -o target/rust-size/no-std target/$(RUST_TARGET)/release/hello
+	@set -e; for mode in rust rust-static; do \
+		SAEOS_CLANG=$(SAEOS_CLANG) target/$$mode/toolchain/bin/rustc \
+			--edition 2024 --target $(RUST_TARGET) -O -Cstrip=symbols \
+			sources/ports/rust/test/hello.rs -o target/rust-size/$$mode; \
+	done
+	./scripts/check-user-elf.sh target/rust-size/rust-static
+	@readelf -d target/rust-size/rust | grep -q 'libunwind.so.1'
+	@wc -c target/rust-size/no-std target/rust-size/rust target/rust-size/rust-static
 
 # Unchanged, from crates.io.
 ripgrep-port: rust-port
