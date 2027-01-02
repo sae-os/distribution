@@ -304,6 +304,85 @@ static void display_server(struct program *a, struct program *b) {
     close(export.fd); close(prime.fd); close(event); close(both); close(second); close(first); close(fd);
 }
 
+/* struct drm_virtgpu_execbuffer_syncobj */
+struct ring_syncobj { uint32_t handle, flags; uint64_t point; };
+#define SYNCOBJ_RESET 1
+
+static uint32_t create_syncobj(int fd) {
+    struct drm_syncobj_create create = {0};
+    REQUIRE(!ioctl(fd, DRM_IOCTL_SYNCOBJ_CREATE, &create));
+    return create.handle;
+}
+
+static void import_fence(int fd, uint32_t handle, int fence) {
+    struct drm_syncobj_handle take = {
+        .handle = handle, .flags = DRM_SYNCOBJ_FD_TO_HANDLE_FLAGS_IMPORT_SYNC_FILE, .fd = fence,
+    };
+    REQUIRE(!ioctl(fd, DRM_IOCTL_SYNCOBJ_FD_TO_HANDLE, &take));
+}
+
+static int wait_syncobj(int fd, uint32_t handle, uint64_t point, int milliseconds) {
+    struct drm_syncobj_timeline_wait wait = {
+        .handles = (uintptr_t)&handle, .points = (uintptr_t)&point, .count_handles = 1,
+        .timeout_nsec = milliseconds ? (int64_t)(now_ms() + milliseconds) * 1000000 : 0,
+    };
+    return ioctl(fd, DRM_IOCTL_SYNCOBJ_TIMELINE_WAIT, &wait) ? errno : 0;
+}
+
+/* Empty work after one sync object, which it takes the fence of, and before two. */
+static int work_between(int fd, uint32_t flags, uint32_t in, uint32_t binary, uint32_t timeline) {
+    struct ring_syncobj before = {.handle = in, .flags = SYNCOBJ_RESET};
+    struct ring_syncobj after[] = {{.handle = binary}, {.handle = timeline, .point = 7}};
+    struct ring_execbuffer request = {
+        .flags = flags, .ring_idx = flags & RING_IDX ? 1 : 0, .syncobj_stride = sizeof before,
+        .num_in_syncobjs = 1, .num_out_syncobjs = 2,
+        .in_syncobjs = (uintptr_t)&before, .out_syncobjs = (uintptr_t)after,
+    };
+    return ioctl(fd, DRM_IOCTL_VIRTGPU_RING_EXECBUFFER, &request) ? errno : 0;
+}
+
+/* Submissions that wait for sync objects and signal others. */
+static void sync_objects(struct program *a) {
+    for (int same_ring = 0; same_ring < 2; ++same_ring) {
+        int fd = same_ring ? a->card : open_virgl();
+        uint32_t flags = same_ring ? RING_IDX : 0;
+        uint32_t in = create_syncobj(fd), binary = create_syncobj(fd), timeline = create_syncobj(fd);
+        REQUIRE(work_between(fd, flags, in, binary, timeline) == EINVAL);
+        int first = submit_stuck(a);
+        import_fence(fd, in, first);
+        pid_t child = fork();
+        REQUIRE(child >= 0);
+        if (!child) {
+            uint64_t from = now_ms();
+            REQUIRE(!work_between(fd, flags, in, binary, timeline));
+            /* The host keeps the order of a ring. Otherwise the kernel waits. */
+            int waited = now_ms() - from >= 200;
+            _exit(waited == same_ring);
+        }
+        usleep(300000);
+        int result;
+        if (same_ring) {
+            REQUIRE(waitpid(child, &result, 0) == child && result == 0);
+            REQUIRE(wait_syncobj(fd, in, 0, 0) == EINVAL);
+            REQUIRE(wait_syncobj(fd, binary, 0, 20) == ETIME && wait_syncobj(fd, timeline, 7, 20) == ETIME);
+        } else {
+            REQUIRE(!waitpid(child, NULL, WNOHANG));
+            REQUIRE(wait_syncobj(fd, in, 0, 0) == ETIME && wait_syncobj(fd, binary, 0, 0) == EINVAL);
+        }
+        REQUIRE(!ready(first, 0));
+        finish(a);
+        if (!same_ring) REQUIRE(waitpid(child, &result, 0) == child && result == 0);
+        REQUIRE(!wait_syncobj(fd, binary, 0, 5000) && !wait_syncobj(fd, timeline, 7, 5000));
+        REQUIRE(ready(first, 0) && wait_syncobj(fd, in, 0, 0) == EINVAL);
+        for (int i = 0; i < 3; ++i) {
+            struct drm_syncobj_destroy destroy = {.handle = (uint32_t[]){in, binary, timeline}[i]};
+            REQUIRE(!ioctl(fd, DRM_IOCTL_SYNCOBJ_DESTROY, &destroy));
+        }
+        close(first);
+        if (!same_ring) close(fd);
+    }
+}
+
 static int receive(int socket) {
     char byte, space[CMSG_SPACE(sizeof(int))];
     struct iovec part = {&byte, 1};
@@ -366,6 +445,7 @@ int main(void) {
     RUN(out_of_order(&a, &b));
     RUN(many(&a, &b));
     RUN(display_server(&a, &b));
+    RUN(sync_objects(&a));
     puts("fence-test: PASS");
     return 0;
 }
