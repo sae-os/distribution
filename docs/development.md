@@ -21,7 +21,7 @@ make miri          # The same host tests under Miri (undefined-behaviour checks)
 make mm-stress     # Boot with MM self-tests and stress runs (also mm-stress-uefi)
 make mm-guard-test # Overflow a kernel stack on purpose and check it is reported
 make asm           # Emit BIOS and UEFI assembly
-make userspace     # Build user programs for userspace/x86_64-saeos.json
+make userspace     # Build user programs for userspace/x86_64-unknown-saeos.json
 make initramfs     # Build target/initramfs.cpio from initramfs.toml
 make clean         # Remove Cargo build artifacts
 ```

@@ -1604,8 +1604,7 @@ S:	Maintained
 F:	make/userspace.mk
 F:	scripts/check-user-elf.sh
 F:	userspace/user.ld
-F:	userspace/x86_64-saeos-pic.json
-F:	userspace/x86_64-saeos.json
+F:	userspace/x86_64-unknown-saeos.json
 
 VDSO
 M:	Sreehari Anil <sreeharianil@saeos.dev>

@@ -3,8 +3,3 @@ runner = "scripts/runner-bios-x86_64.sh"
 
 [target.x86_64-unknown-uefi]
 runner = "scripts/runner-uefi-x86_64.sh"
-
-# User programs (`make userspace`): the layout every SaeOS program shares.
-# Paths are relative to the workspace root, where the build runs.
-[target.x86_64-saeos]
-rustflags = ["-C", "link-arg=-Tuserspace/user.ld"]

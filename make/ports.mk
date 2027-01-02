@@ -18,14 +18,13 @@ headers_check: headers_install
 		-isystem "$$($(SAEOS_CLANG) -print-resource-dir)/include" -c -o /dev/null $(C_SDK_SRC)/headers-check.c
 
 c-sdk: headers_install
-	cargo rustc --release -Zjson-target-spec -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem \
-		--target $(USER_TARGET) --target-dir target/c-sdk-rust -p libsaeos --features c-sdk --lib --crate-type staticlib
+	$(USER_CARGO) rustc $(BOOTSTRAP_BUILD) --target-dir target/c-sdk-rust -p libsaeos --features c-sdk --lib --crate-type staticlib
 	mkdir -p $(C_SDK)/lib
 	install -m 755 $(C_SDK_SRC)/saeos-cc $(C_SDK)/saeos-cc
 	cp userspace/user.ld $(C_SDK)/lib/user.ld
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -c $(C_SDK_SRC)/crt1.S -o $(C_SDK)/lib/crt1.o
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -O2 -c $(C_SDK_SRC)/strtold.c -o $(C_SDK)/lib/strtold.o
-	cp target/c-sdk-rust/x86_64-saeos/release/liblibsaeos.a $(C_SDK)/lib/libc.a
+	cp target/c-sdk-rust/$(RUST_TARGET)/release/liblibsaeos.a $(C_SDK)/lib/libc.a
 	$(SAEOS_AR) r $(C_SDK)/lib/libc.a $(C_SDK)/lib/strtold.o
 	for lib in m pthread dl rt util; do $(SAEOS_AR) crs $(C_SDK)/lib/lib$$lib.a; done
 	$(MKHEADERS) --verify-archive $(C_SDK)/lib/libc.a --nm $(SAEOS_NM)
@@ -34,7 +33,7 @@ c-sdk: headers_install
 .PHONY: c-runtime-test
 c-runtime-test:
 	CARGO_TARGET_DIR=target/c-runtime-rust $(USER_BUILD) -p usertest --features c-runtime-test
-	./scripts/check-user-elf.sh target/c-runtime-rust/x86_64-saeos/release/usertest
+	./scripts/check-user-elf.sh target/c-runtime-rust/$(RUST_TARGET)/release/usertest
 	$(MKINITRAMFS) build $(C_SDK_SRC)/runtime-initramfs.toml -o target/c-runtime-rust/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	INITRAMFS=target/c-runtime-rust/initramfs.cpio CMDLINE='init=/test/runtime -- c-runtime' QEMU_TEST_EXPECT="$$(printf 'usertest: allocation failure rollback PASS\nusertest: C runtime PASS\nusertest: C exit handlers PASS')" \
@@ -48,7 +47,7 @@ native-toolchain: c-sdk
 
 dev-tools:
 	CARGO_TARGET_DIR=target/dev-tools $(USER_BUILD) -p coreutils --features native-dev --bin cc --bin tar --bin sha256sum
-	@for tool in cc tar sha256sum; do ./scripts/check-user-elf.sh target/dev-tools/x86_64-saeos/release/$$tool || exit; done
+	@for tool in cc tar sha256sum; do ./scripts/check-user-elf.sh target/dev-tools/$(RUST_TARGET)/release/$$tool || exit; done
 
 # Keep the developer image intact. Append a small benchmark archive to a copy.
 PROCESS_BENCH_INITRAMFS ?= $(DEV_INITRAMFS_IMAGE)
@@ -152,7 +151,6 @@ cxx-test: cxx-port
 
 # Rust with its standard library for x86_64-unknown-saeos.
 RUST_DIR := target/rust
-RUST_TARGET := x86_64-unknown-saeos
 RUST_CARGO = SAEOS_CLANG=$(SAEOS_CLANG) CARGO_TARGET_DIR=$(RUST_DIR)/$(1) $(RUST_DIR)/toolchain/bin/cargo
 RUST_TEST = INITRAMFS=$(RUST_DIR)/test/initramfs.cpio \
 	CMDLINE='loglevel=3 $(NET_STATIC) init=/test/rust' QEMU_TEST_TIMEOUT=120 \
@@ -317,7 +315,7 @@ openssl-ca:
 
 openssl-userspace: openssl-port
 	CARGO_TARGET_DIR=target/openssl-userspace $(USER_BUILD) -p coreutils --features openssl-https
-	./scripts/check-user-elf.sh target/openssl-userspace/x86_64-saeos/release/curl
+	./scripts/check-user-elf.sh target/openssl-userspace/$(RUST_TARGET)/release/curl
 
 initramfs-openssl: userspace openssl-userspace openssl-ca
 	python3 scripts/openssl-image.py

@@ -1,12 +1,17 @@
-PIC_BUILD = --release -Zjson-target-spec -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem --target userspace/x86_64-saeos-pic.json
-PIC_OUT := target/x86_64-saeos-pic/release
+# The loader must relocate itself without an interpreter or external symbols.
+PIC_FLAGS := $(BOOTSTRAP_FLAGS) -Crelocation-model=pic -Ztls-model=initial-exec \
+	-Clink-arg=-Bsymbolic -Clink-arg=-e -Clink-arg=_start \
+	-Clink-arg=--no-dynamic-linker -Clink-arg=--exclude-libs=ALL
+PIC_CARGO = RUSTFLAGS="$(PIC_FLAGS)" cargo
+PIC_BUILD = $(BOOTSTRAP_BUILD) --target-dir target/runtime-pic
+PIC_OUT := target/runtime-pic/$(RUST_TARGET)/release
 DYN_LIB := $(C_SDK)/lib
 DYN_CC = SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc
 
 .PHONY: dynamic-sdk
 dynamic-sdk: c-sdk
-	cargo build $(PIC_BUILD) -p ldso
-	cargo rustc $(PIC_BUILD) -p libsaeos --features shared-libc --lib --crate-type staticlib
+	$(PIC_CARGO) build $(PIC_BUILD) -p ldso
+	$(PIC_CARGO) rustc $(PIC_BUILD) -p libsaeos --features shared-libc --lib --crate-type staticlib
 	$(MKHEADERS) --exports > $(DYN_LIB)/exports
 	python3 scripts/libc-abi.py $(DYN_LIB)
 	llvm-objcopy --set-symbols-visibility=$(DYN_LIB)/exports=default $(PIC_OUT)/liblibsaeos.a $(DYN_LIB)/pic.a

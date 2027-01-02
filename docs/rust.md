@@ -1,9 +1,9 @@
 # Rust on SaeOS
 
 Programs in Rust can use the whole standard library: files, threads, panics with
-backtraces, child processes and the network. The target is
-`x86_64-unknown-saeos`, which is not the one of SaeOS's own programs
-(`x86_64-saeos`, without `std`).
+backtraces, child processes and the network. All userspace builds share the
+[`x86_64-unknown-saeos` target](../userspace/x86_64-unknown-saeos.json).
+The kernel and firmware use their own targets.
 
 ## Build a program
 
@@ -16,11 +16,30 @@ The toolchain is the pinned nightly of this workspace with a library for SaeOS
 beside it. Nothing in `~/.rustup` changes. To use it as `cargo +saeos`, run
 `rustup toolchain link saeos target/rust/toolchain`.
 
-Programs are linked with `libc.so.1` and `libunwind.so.1`. The live images have
-both. Crates that use the `libc` crate get the one of the toolchain, as the one on
-crates.io does not know SaeOS. If a `Cargo.lock` pins an older version, run
+Programs built with `std` link to `libc.so.1` and `libunwind.so.1`. The live
+images have both. Cargo uses the toolchain's `libc` crate because the version
+on crates.io does not know SaeOS. If a `Cargo.lock` pins an older version, run
 `cargo update -p libc` once. A crate that asks for the name of the system may need a
 patch.
+
+## Building the base system
+
+The base image does not need `make rust-port`. Make uses the pinned nightly
+and the target JSON directly, rebuilding only `core` and `alloc`. The build
+flags apply only to the Cargo commands that need them.
+
+- `make userspace` links static executables with `rust-lld` and
+  `userspace/user.ld`. They use local-exec TLS, abort on panic and run
+  without a dynamic loader. The C SDK uses the same settings for `libc.a`.
+- `make dynamic-sdk` builds the self-contained loader and the objects for
+  shared libc as position-independent code with initial-exec TLS. They use
+  a separate Cargo output directory under `target/runtime-pic`.
+- `make rust-port` installs the same target in the toolchain with the SDK
+  linker configured for ordinary Rust applications. These programs support
+  unwinding and use the shared runtime.
+
+Use `make user-test`, `make ldso-test` and `make rust-test` to exercise
+the three configurations on BIOS and UEFI.
 
 ## How it works
 

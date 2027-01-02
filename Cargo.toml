@@ -26,7 +26,7 @@ members = [
 ]
 
 # Plain `cargo build`/`cargo clippy` cover host tools. User
-# programs only build for userspace/x86_64-saeos.json with core rebuilt
+# programs only build for userspace/x86_64-unknown-saeos.json with core rebuilt
 # from source: `make userspace` (and `make clippy`) handle them.
 default-members = [
     "sources/abi/vdso-abi",

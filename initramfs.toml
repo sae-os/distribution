@@ -12,127 +12,127 @@ source = "sources/account-data/console.shadow"
 target = "/etc/shadow"
 mode = 0o600
 
-# User programs (built by `make userspace` for userspace/x86_64-saeos.json).
+# User programs (built by `make userspace` for userspace/x86_64-unknown-saeos.json).
 [[file]]
-source = "target/x86_64-saeos/release/hello"
+source = "target/x86_64-unknown-saeos/release/hello"
 target = "/bin/hello"
 mode = 0o755
 
 # Test image only (`make initramfs-test`): the QEMU user-test init.
 [[file]]
-source = "target/x86_64-saeos/release/usertest"
+source = "target/x86_64-unknown-saeos/release/usertest"
 target = "/test/bin/usertest"
 mode = 0o755
 test = true
 
 # Userspace: init, console login, the shell, and the tools.
 [[file]]
-source = "target/x86_64-saeos/release/init"
+source = "target/x86_64-unknown-saeos/release/init"
 target = "/sbin/init"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/getty"
+source = "target/x86_64-unknown-saeos/release/getty"
 target = "/bin/getty"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/login"
+source = "target/x86_64-unknown-saeos/release/login"
 target = "/bin/login"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/sh"
+source = "target/x86_64-unknown-saeos/release/sh"
 target = "/bin/sh"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/ls"
+source = "target/x86_64-unknown-saeos/release/ls"
 target = "/bin/ls"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/cat"
+source = "target/x86_64-unknown-saeos/release/cat"
 target = "/bin/cat"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/echo"
+source = "target/x86_64-unknown-saeos/release/echo"
 target = "/bin/echo"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/mkdir"
+source = "target/x86_64-unknown-saeos/release/mkdir"
 target = "/bin/mkdir"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/rm"
+source = "target/x86_64-unknown-saeos/release/rm"
 target = "/bin/rm"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/mv"
+source = "target/x86_64-unknown-saeos/release/mv"
 target = "/bin/mv"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/ln"
+source = "target/x86_64-unknown-saeos/release/ln"
 target = "/bin/ln"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/mount"
+source = "target/x86_64-unknown-saeos/release/mount"
 target = "/bin/mount"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/umount"
+source = "target/x86_64-unknown-saeos/release/umount"
 target = "/bin/umount"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/sync"
+source = "target/x86_64-unknown-saeos/release/sync"
 target = "/bin/sync"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/stat"
+source = "target/x86_64-unknown-saeos/release/stat"
 target = "/bin/stat"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/true"
+source = "target/x86_64-unknown-saeos/release/true"
 target = "/bin/true"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/false"
+source = "target/x86_64-unknown-saeos/release/false"
 target = "/bin/false"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/clear"
+source = "target/x86_64-unknown-saeos/release/clear"
 target = "/bin/clear"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/reset"
+source = "target/x86_64-unknown-saeos/release/reset"
 target = "/bin/reset"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/chvt"
+source = "target/x86_64-unknown-saeos/release/chvt"
 target = "/bin/chvt"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/chsh"
+source = "target/x86_64-unknown-saeos/release/chsh"
 target = "/bin/chsh"
 mode = 0o4755
 
 [[file]]
-source = "target/x86_64-saeos/release/su"
+source = "target/x86_64-unknown-saeos/release/su"
 target = "/bin/su"
 mode = 0o4755
 
@@ -148,52 +148,52 @@ target = "/test/script.expected"
 test = true
 
 [[file]]
-source = "target/x86_64-saeos/release/lspci"
+source = "target/x86_64-unknown-saeos/release/lspci"
 target = "/bin/lspci"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/sleep"
+source = "target/x86_64-unknown-saeos/release/sleep"
 target = "/bin/sleep"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/play"
+source = "target/x86_64-unknown-saeos/release/play"
 target = "/bin/play"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/fbinfo"
+source = "target/x86_64-unknown-saeos/release/fbinfo"
 target = "/bin/fbinfo"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/fbtest"
+source = "target/x86_64-unknown-saeos/release/fbtest"
 target = "/bin/fbtest"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/modetest"
+source = "target/x86_64-unknown-saeos/release/modetest"
 target = "/bin/modetest"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/badapple"
+source = "target/x86_64-unknown-saeos/release/badapple"
 target = "/bin/badapple"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/ping"
+source = "target/x86_64-unknown-saeos/release/ping"
 target = "/bin/ping"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/ip"
+source = "target/x86_64-unknown-saeos/release/ip"
 target = "/bin/ip"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/curl"
+source = "target/x86_64-unknown-saeos/release/curl"
 target = "/bin/curl"
 mode = 0o755
 
@@ -221,26 +221,26 @@ gid = 1000
 mode = 0o700
 
 [[file]]
-source = "target/x86_64-saeos/release/id"
+source = "target/x86_64-unknown-saeos/release/id"
 target = "/bin/id"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/sshd"
+source = "target/x86_64-unknown-saeos/release/sshd"
 target = "/bin/sshd"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/dmesg"
+source = "target/x86_64-unknown-saeos/release/dmesg"
 target = "/bin/dmesg"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/ps"
+source = "target/x86_64-unknown-saeos/release/ps"
 target = "/bin/ps"
 mode = 0o755
 
 [[file]]
-source = "target/x86_64-saeos/release/sysctl"
+source = "target/x86_64-unknown-saeos/release/sysctl"
 target = "/bin/sysctl"
 mode = 0o755

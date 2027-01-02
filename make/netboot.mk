@@ -115,7 +115,7 @@ netboot-test: userspace
 	work=$$(mktemp -d "$(abspath target)/saeos-netboot-test.XXXXXX"); \
 	trap 'rm -rf -- "$$work"' EXIT; \
 	$(MKINITRAMFS) build scripts/iso-test-initramfs.toml -o "$$work/initramfs.cpio"; \
-	cp target/x86_64-saeos/release/hello "$$work/hello"; \
+	cp target/x86_64-unknown-saeos/release/hello "$$work/hello"; \
 	printf '%s\n' '[[file]]' 'source = "hello"' 'target = "/bin/hello-next"' 'mode = 0o755' > "$$work/next.toml"; \
 	$(MKINITRAMFS) build "$$work/next.toml" -o "$$work/next.cpio"; \
 	NETBOOT_IPXE_ARCHIVE="$(NETBOOT_IPXE_ARCHIVE)" NETBOOT_IPXE_EFI="$(NETBOOT_IPXE_EFI)" ./scripts/test-netboot.sh $(NETBOOT_KERNEL) "$$work/initramfs.cpio" "$$work" "$(BOOT_TYPE)" $(ACCEL_ARGS)

@@ -21,7 +21,7 @@ def main():
                 item["source"] = str(ROOT / item["source"])
             if item.get("target") == "/bin/curl":
                 item["source"] = str(
-                    ROOT / "target/openssl-userspace/x86_64-saeos/release/curl"
+                    ROOT / "target/openssl-userspace/x86_64-unknown-saeos/release/curl"
                 )
 
     def file(source, target, mode=0o644):
@@ -99,7 +99,7 @@ def main():
         for name in ["c", "dl", "m", "pthread"]:
             file(f"{runtime}/guest-lib.so", f"/usr/lib/lib{name}.so")
         for name in ["cc", "tar", "sha256sum"]:
-            file(f"target/dev-tools/x86_64-saeos/release/{name}", f"/bin/{name}", 0o755)
+            file(f"target/dev-tools/x86_64-unknown-saeos/release/{name}", f"/bin/{name}", 0o755)
         file("target/saeos-ports/bin/make", "/bin/make", 0o755)
         file("target/saeos-ports/bin/bash", "/bin/bash", 0o755)
         file("target/saeos-ports/bash/COPYING", "/usr/share/licenses/bash/COPYING")
