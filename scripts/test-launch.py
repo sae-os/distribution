@@ -76,6 +76,7 @@ class LaunchTests(unittest.TestCase):
         self.assertIn("virtio-gpu-gl-pci", dry("dev", "GPU=virgl"))
         self.assertNotIn("venus", dry("dev", "GPU=virgl"))
         self.assertIn("blob=on,venus=on,hostmem=", dry("dev", "GPU=venus"))
+        self.assertIn("blob=on,drm_native_context=on,hostmem=", dry("dev", "GPU=native"))
         self.assertIn("run-qemu-ssh.sh", dry("run", "SSHD=true"))
         self.assertIn("initramfs-dev-gnu.cpio", dry("dev", "GNU_CORE_UTILS=y"))
 

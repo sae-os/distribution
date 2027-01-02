@@ -13,6 +13,13 @@ HERE = Path(__file__).resolve().parent
 with (HERE.parent / "runtime.toml").open("rb") as stream:
     defaults = tomllib.load(stream)
 
+# Cards that draw on the GPU of the host. All but VirGL need a window for its memory.
+RENDERERS = {
+    "virgl": "",
+    "venus": ",blob=on,venus=on,hostmem=4G",
+    "native": ",blob=on,drm_native_context=on,hostmem=4G",
+}
+
 
 def setting(name, section, key, choices=None):
     fallback = defaults[section][key]
@@ -44,7 +51,7 @@ def machine(boot, action, image, ssh, raw):
     if accel == "true" and not available:
         raise ValueError("KVM unavailable, use KVM=false")
     kvm = available and accel != "false"
-    gpu = setting("GPU", "graphics", "gpu", "virtio virgl venus gop none")
+    gpu = setting("GPU", "graphics", "gpu", "virtio virgl venus native gop none")
     net = setting("NET", "network", "device", "e1000 none")
     rng = setting("RNG", "devices", "rng", "true false")
     backend = setting("SOUND", "audio", "backend")
@@ -75,23 +82,22 @@ def machine(boot, action, image, ssh, raw):
         args += ["-cpu", "host" if kvm else "max"]
     if gpu == "none":
         args += ["-vga", "none", "-display", "none"]
-    elif gpu in ("virgl", "venus"):
-        # Vulkan needs a window for memory of the host.
-        venus = ",blob=on,venus=on,hostmem=4G" if gpu == "venus" else ""
+    elif gpu in RENDERERS:
         args += [
             "-display",
             setting("GPU_DISPLAY", "graphics", "display"),
             "-vga",
             "none",
             "-device",
-            "virtio-gpu-gl-pci,id=saeos-gpu-b,addr=0x06,disable-legacy=on,xres=800,yres=600" + venus,
+            "virtio-gpu-gl-pci,id=saeos-gpu-b,addr=0x06,disable-legacy=on,xres=800,yres=600"
+            + RENDERERS[gpu],
             "-device",
             "VGA,addr=0x04",
         ]
         drivers.append("virtio-gpu-virgl")
     else:
         args += ["-vga", "std"]
-    if gpu in ("virtio", "virgl", "venus"):
+    if gpu == "virtio" or gpu in RENDERERS:
         args += [
             "-device",
             "virtio-gpu-pci,id=saeos-gpu-a,addr=0x05,disable-legacy=on,xres=1024,yres=768",
