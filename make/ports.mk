@@ -114,6 +114,26 @@ signal-test: c-sdk
 	$(SIGNAL_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4
 	$(SIGNAL_TEST) $(UEFI_TEST_IMAGE) -cpu max -m 1G -smp 4
 
+# The C library beside fork, threads, links and TCP. QEMU's `cat` is the peer.
+LIBC_TEST_DIR := target/libc-test
+LIBC_TEST = INITRAMFS=$(LIBC_TEST_DIR)/initramfs.cpio \
+	CMDLINE='loglevel=3 $(NET_STATIC) init=/test/libc' QEMU_TEST_TIMEOUT=120 \
+	QEMU_TEST_EXPECT='libc-test: all PASS' ./scripts/run-qemu-test.sh
+LIBC_TEST_NET := -netdev user,id=saenet,restrict=on,ipv6=off,guestfwd=tcp:10.0.2.100:7-cmd:cat \
+	-device e1000,netdev=saenet
+.PHONY: libc-test
+libc-test: c-sdk
+	mkdir -p $(LIBC_TEST_DIR)
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror \
+		$(C_SDK_SRC)/libc-test.c -o $(LIBC_TEST_DIR)/libc-test
+	./scripts/check-user-elf.sh $(LIBC_TEST_DIR)/libc-test
+	$(MKINITRAMFS) build $(C_SDK_SRC)/libc-test.toml -o $(LIBC_TEST_DIR)/initramfs.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000'
+	$(LIBC_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
+	$(LIBC_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 1 $(LIBC_TEST_NET)
+	$(LIBC_TEST) $(UEFI_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
+
 # Shared libunwind, libc++abi and libc++ with exceptions, for C++ ports.
 CXX_DIR := target/cxx
 CXX_TEST = INITRAMFS=$(CXX_DIR)/test/image.cpio QEMU_TEST_EXPECT='saeos cxx runtime: PASS' ./scripts/run-qemu-test.sh
