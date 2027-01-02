@@ -447,6 +447,9 @@ If no entropy source is available, random reads report `ENODEV`. While
 the kernel is waiting for a seed, reads report `EAGAIN`. Numeric ping and
 DHCP remain available.
 
+TCP and UDP on `127.0.0.1`, `localhost` and the own address stay in the machine
+and need neither an adapter nor `net=`.
+
 Use `curl http://HOST[:PORT][/PATH]` for a single plain HTTP download. It
 prints the response body to stdout. TCP gets its initial sequence numbers
 and ephemeral ports from the same CSPRNG. `make rng-test KVM=false` checks

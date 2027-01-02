@@ -61,6 +61,8 @@ run inside QEMU. The current codebase includes:
   the native context of AMD GPUs. [Hyprland](hyprland.md) and
   [SuperTuxKart](games.md) use them
 - QEMU E1000 Ethernet, DHCPv4, UDP sockets, DNS lookup, and userspace `ping`
+- TCP and UDP on `127.0.0.1` and the own address, also without a network adapter
+- [Rust](rust.md) with its standard library, and ripgrep in the live images
 - Sound: Intel HD Audio and AC'97 drivers behind `/dev/dsp` (the OSS
   interface), with sample-rate conversion, and `play` for WAV files
 - `/dev/fb0` for programs, and `badapple`, which plays Bad Apple!! in
