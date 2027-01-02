@@ -215,6 +215,7 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/runtime/libsaeos/src/c_fs.rs
+F:	sources/runtime/libsaeos/src/c_fs/
 F:	sources/runtime/libsaeos/src/descriptor.rs
 F:	sources/runtime/libsaeos/src/fs.rs
 F:	sources/runtime/libsaeos/src/io.rs
@@ -261,6 +262,7 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/runtime/libsaeos/src/c_jump.rs
 F:	sources/runtime/libsaeos/src/c_process.rs
+F:	sources/runtime/libsaeos/src/c_process/
 F:	sources/runtime/libsaeos/src/process.rs
 F:	sources/runtime/libsaeos/src/session.rs
 F:	sources/runtime/libsaeos/src/signal.rs
@@ -285,6 +287,7 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/runtime/libsaeos/src/c_printf.rs
 F:	sources/runtime/libsaeos/src/c_stdio.rs
+F:	sources/runtime/libsaeos/src/c_stdio/
 
 C LIBRARY - THREAD-LOCAL STORAGE
 M:	Sreehari Anil <sreeharianil@saeos.dev>
