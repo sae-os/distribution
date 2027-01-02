@@ -227,7 +227,7 @@ unversioned applications and plugins. That loader rejects version metadata.
 The compatibility build lacks `dlvsym`. Rebuild clients needing versioned
 imports only after both loader and libc are upgraded.
 
-The source manifests `sources/c-sdk/SAEOS_1.0`, `SAEOS_1.1`, `SAEOS_1.2` and
+The source manifests `sources/c-sdk/abi/SAEOS_1.0`, `SAEOS_1.1`, `SAEOS_1.2` and
 `SAEOS_1.3` assign the 464 base exports, `dlvsym`, the four v1.4 introspection
 exports, and `dlmopen` / `dl_iterate_namespaces` respectively. Preserve existing
 assignments when adding a new manifest and extend `scripts/libc-abi.py` for the
@@ -657,8 +657,8 @@ On the host, `make native-dynamic-lua-test` boots BIOS and UEFI guests. Each
 guest retrieves the pinned archive from the local HTTPS fixture and builds
 `liblua.so.5.4`, `lua`, `luac`, `game.so` and `libphysics.so`. The test uses
 Lua's `require` to load the plugin and verifies a replacement library in a new
-process. The test runs `sources/c-sdk/lua.sh` with the fixture URL and CA,
-then checks system installation and replacement in `sources/c-sdk/dynamic-lua.h`.
+process. The test runs `sources/c-sdk/lua/lua.sh` with the fixture URL and CA,
+then checks system installation and replacement in `sources/c-sdk/lua/dynamic-lua.h`.
 `make ldso-preload-test` and `make rtld-next-test` share the BIOS and UEFI
 loader suite. `make dynamic-test` also runs the host ELF tests, static SDK tests, dynamic
 runtime checks, and 10,000 launch and plugin reload cycles.

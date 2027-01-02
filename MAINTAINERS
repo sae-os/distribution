@@ -334,17 +334,17 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	scripts/libc-abi.py
 F:	scripts/version-fixtures.py
-F:	sources/c-sdk/SAEOS_1.*
-F:	sources/c-sdk/version-check.h
-F:	sources/c-sdk/version-client.c
-F:	sources/c-sdk/versions.c
-F:	sources/c-sdk/versions.map
+F:	sources/c-sdk/abi/
+F:	sources/c-sdk/tests/loader/version-check.h
+F:	sources/c-sdk/tests/loader/version-client.c
+F:	sources/c-sdk/tests/loader/versions.c
+F:	sources/c-sdk/tests/loader/versions.map
 
 C SDK - COMPILER WRAPPER
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
-F:	sources/c-sdk/saeos-cc
+F:	sources/c-sdk/tools/saeos-cc
 F:	sources/userland/dev-tools/src/bin/cc.rs
 
 C SDK - LUA
@@ -352,21 +352,21 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	scripts/native-lua-test.py
-F:	sources/c-sdk/bootstrap-lua.sh
-F:	sources/c-sdk/dynamic-lua.h
-F:	sources/c-sdk/lua-audit.c
-F:	sources/c-sdk/lua-inspect.c
-F:	sources/c-sdk/lua-namespace.c
-F:	sources/c-sdk/lua.sh
-F:	sources/c-sdk/namespace-demo.lua
+F:	sources/c-sdk/lua/bootstrap-lua.sh
+F:	sources/c-sdk/lua/dynamic-lua.h
+F:	sources/c-sdk/lua/lua-audit.c
+F:	sources/c-sdk/lua/lua-inspect.c
+F:	sources/c-sdk/lua/lua-namespace.c
+F:	sources/c-sdk/lua/lua.sh
+F:	sources/c-sdk/lua/namespace-demo.lua
 
 C SDK - STARTUP FILES
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
-F:	sources/c-sdk/Scrt1.S
-F:	sources/c-sdk/crt-dso.S
-F:	sources/c-sdk/crt1.S
+F:	sources/c-sdk/crt/Scrt1.S
+F:	sources/c-sdk/crt/crt-dso.S
+F:	sources/c-sdk/crt/crt1.S
 
 CALENDAR TIME
 M:	Sreehari Anil <sreeharianil@saeos.dev>
@@ -602,10 +602,10 @@ DYNAMIC LINKER - AUDITING
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
-F:	sources/c-sdk/audit-bench.c
-F:	sources/c-sdk/audit-client.c
-F:	sources/c-sdk/audit-helper.c
-F:	sources/c-sdk/auditor.c
+F:	sources/c-sdk/lua/audit-bench.c
+F:	sources/c-sdk/tests/loader/audit-client.c
+F:	sources/c-sdk/tests/loader/audit-helper.c
+F:	sources/c-sdk/tests/loader/auditor.c
 F:	sources/runtime/ldso/src/audit.rs
 
 DYNAMIC LINKER - BENCHMARKS
@@ -614,26 +614,26 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	docs/ldso-v1.*
 F:	scripts/ldso-perf.py
-F:	sources/c-sdk/ldso-bench.h
-F:	sources/c-sdk/namespace-bench.c
+F:	sources/c-sdk/lua/ldso-bench.h
+F:	sources/c-sdk/lua/namespace-bench.c
 
 DYNAMIC LINKER - LAZY BINDING (PLT)
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
-F:	sources/c-sdk/lazy-abi.c
-F:	sources/c-sdk/lazy-abi.h
-F:	sources/c-sdk/lazy-check.h
-F:	sources/c-sdk/lazy-client.c
-F:	sources/c-sdk/lazy-test.c
+F:	sources/c-sdk/tests/loader/lazy-abi.c
+F:	sources/c-sdk/tests/loader/lazy-abi.h
+F:	sources/c-sdk/tests/loader/lazy-check.h
+F:	sources/c-sdk/tests/loader/lazy-client.c
+F:	sources/c-sdk/tests/loader/lazy-test.c
 F:	sources/runtime/ldso/src/plt.rs
 
 DYNAMIC LINKER - NAMESPACES
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
-F:	sources/c-sdk/namespace-plugin.c
-F:	sources/c-sdk/namespace-test.c
+F:	sources/c-sdk/tests/loader/namespace-plugin.c
+F:	sources/c-sdk/tests/loader/namespace-test.c
 F:	sources/runtime/ldso/src/namespace.rs
 
 DYNAMIC LINKER - SYMBOL VERSIONS
@@ -1291,8 +1291,8 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	scripts/process-bench.py
 F:	scripts/test_process_bench.py
-F:	sources/c-sdk/process-bench.c
-F:	sources/c-sdk/process-bench.toml
+F:	sources/c-sdk/bench/process-bench.c
+F:	sources/c-sdk/bench/process-bench.toml
 F:	sources/kernel/src/process.rs
 F:	sources/kernel/src/process/
 
@@ -1612,7 +1612,7 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/abi/vdso-abi/
-F:	sources/c-sdk/vdso-test.c
+F:	sources/c-sdk/tests/loader/vdso-test.c
 F:	sources/kernel/src/vdso.rs
 F:	sources/kernel/vdso/
 

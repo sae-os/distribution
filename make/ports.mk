@@ -1,6 +1,6 @@
 C_SDK := target/saeos-sdk
 C_SDK_SRC := sources/c-sdk
-C_SDK_GUEST := $(C_SDK_SRC)/guest-sdk.toml
+C_SDK_GUEST := $(C_SDK_SRC)/manifests/guest-sdk.toml
 include make/dynamic.mk
 C_PORTS := target/saeos-ports
 SAEOS_CLANG ?= clang
@@ -15,15 +15,15 @@ headers_install:
 
 headers_check: headers_install
 	$(SAEOS_CLANG) -std=c11 -Wall -Wextra -Werror -nostdinc -isystem $(C_SDK)/include \
-		-isystem "$$($(SAEOS_CLANG) -print-resource-dir)/include" -c -o /dev/null $(C_SDK_SRC)/headers-check.c
+		-isystem "$$($(SAEOS_CLANG) -print-resource-dir)/include" -c -o /dev/null $(C_SDK_SRC)/tests/headers/headers-check.c
 
 c-sdk: headers_install
 	$(USER_CARGO) rustc $(BOOTSTRAP_BUILD) --target-dir target/c-sdk-rust -p libsaeos --features c-sdk --lib --crate-type staticlib
 	mkdir -p $(C_SDK)/lib
-	install -m 755 $(C_SDK_SRC)/saeos-cc $(C_SDK)/saeos-cc
+	install -m 755 $(C_SDK_SRC)/tools/saeos-cc $(C_SDK)/saeos-cc
 	cp userspace/user.ld $(C_SDK)/lib/user.ld
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -c $(C_SDK_SRC)/crt1.S -o $(C_SDK)/lib/crt1.o
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -O2 -c $(C_SDK_SRC)/strtold.c -o $(C_SDK)/lib/strtold.o
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -c $(C_SDK_SRC)/crt/crt1.S -o $(C_SDK)/lib/crt1.o
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -O2 -c $(C_SDK_SRC)/libc/strtold.c -o $(C_SDK)/lib/strtold.o
 	cp target/c-sdk-rust/$(RUST_TARGET)/release/liblibsaeos.a $(C_SDK)/lib/libc.a
 	$(SAEOS_AR) r $(C_SDK)/lib/libc.a $(C_SDK)/lib/strtold.o
 	for lib in m pthread dl rt util; do $(SAEOS_AR) crs $(C_SDK)/lib/lib$$lib.a; done
@@ -34,7 +34,7 @@ c-sdk: headers_install
 c-runtime-test:
 	CARGO_TARGET_DIR=target/c-runtime-rust $(USER_BUILD) -p usertest --features c-runtime-test
 	./scripts/check-user-elf.sh target/c-runtime-rust/$(RUST_TARGET)/release/usertest
-	$(MKINITRAMFS) build $(C_SDK_SRC)/runtime-initramfs.toml -o target/c-runtime-rust/initramfs.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/runtime/runtime-initramfs.toml -o target/c-runtime-rust/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),user-test'
 	INITRAMFS=target/c-runtime-rust/initramfs.cpio CMDLINE='init=/test/runtime -- c-runtime' QEMU_TEST_EXPECT="$$(printf 'usertest: allocation failure rollback PASS\nusertest: C runtime PASS\nusertest: C exit handlers PASS')" \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 4
@@ -67,9 +67,9 @@ ifeq ($(PROCESS_BENCH_INITRAMFS),$(DEV_INITRAMFS_IMAGE))
 endif
 	mkdir -p $(PROCESS_BENCH_DIR)
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror \
-		$(C_SDK_SRC)/process-bench.c -o $(PROCESS_BENCH_DIR)/process-bench
+		$(C_SDK_SRC)/bench/process-bench.c -o $(PROCESS_BENCH_DIR)/process-bench
 	./scripts/check-user-elf.sh $(PROCESS_BENCH_DIR)/process-bench
-	$(MKINITRAMFS) build $(C_SDK_SRC)/process-bench.toml -o $(PROCESS_BENCH_DIR)/overlay.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/bench/process-bench.toml -o $(PROCESS_BENCH_DIR)/overlay.cpio
 	+$(KERNEL_MAKE) bios PROFILE=$(DEV_KERNEL_PROFILE) FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	python3 scripts/process-bench.py --initramfs "$(PROCESS_BENCH_INITRAMFS)" \
 		--overlay $(PROCESS_BENCH_DIR)/overlay.cpio --profile $(DEV_KERNEL_PROFILE) \
@@ -79,17 +79,17 @@ endif
 
 c-sdk-test: c-sdk headers_check
 	mkdir -p $(C_SDK)/tests
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/smoke.c -o $(C_SDK)/tests/smoke
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/file-test.c -o $(C_SDK)/tests/file-test
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/process-test.c -o $(C_SDK)/tests/process-test
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/thread-test.c -o $(C_SDK)/tests/thread-test
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/linux-test.c -o $(C_SDK)/tests/linux-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/tests/runtime/smoke.c -o $(C_SDK)/tests/smoke
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/tests/runtime/file-test.c -o $(C_SDK)/tests/file-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/tests/runtime/process-test.c -o $(C_SDK)/tests/process-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/tests/runtime/thread-test.c -o $(C_SDK)/tests/thread-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/tests/runtime/linux-test.c -o $(C_SDK)/tests/linux-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/smoke
 	./scripts/check-user-elf.sh $(C_SDK)/tests/file-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/process-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/thread-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/linux-test
-	$(MKINITRAMFS) build $(C_SDK_SRC)/test-initramfs.toml --add-manifest $(C_SDK_GUEST) -o $(C_SDK)/tests/initramfs.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/runtime/test-initramfs.toml --add-manifest $(C_SDK_GUEST) -o $(C_SDK)/tests/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	INITRAMFS=$(C_SDK)/tests/initramfs.cpio CMDLINE='init=/test/smoke -- sdk' QEMU_TEST_EXPECT='saeos C SDK: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G
@@ -110,9 +110,9 @@ SIGNAL_TEST = INITRAMFS=$(SIGNAL_TEST_DIR)/initramfs.cpio CMDLINE='loglevel=3 in
 signal-test: c-sdk
 	mkdir -p $(SIGNAL_TEST_DIR)
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror \
-		$(C_SDK_SRC)/signal-test.c -o $(SIGNAL_TEST_DIR)/signal-test
+		$(C_SDK_SRC)/tests/runtime/signal-test.c -o $(SIGNAL_TEST_DIR)/signal-test
 	./scripts/check-user-elf.sh $(SIGNAL_TEST_DIR)/signal-test
-	$(MKINITRAMFS) build $(C_SDK_SRC)/signal-test.toml -o $(SIGNAL_TEST_DIR)/initramfs.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/runtime/signal-test.toml -o $(SIGNAL_TEST_DIR)/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test'
 	$(SIGNAL_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4
@@ -129,9 +129,9 @@ LIBC_TEST_NET := -netdev user,id=saenet,restrict=on,ipv6=off,guestfwd=tcp:10.0.2
 libc-test: c-sdk
 	mkdir -p $(LIBC_TEST_DIR)
 	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror \
-		$(C_SDK_SRC)/libc-test.c -o $(LIBC_TEST_DIR)/libc-test
+		$(C_SDK_SRC)/tests/runtime/libc-test.c -o $(LIBC_TEST_DIR)/libc-test
 	./scripts/check-user-elf.sh $(LIBC_TEST_DIR)/libc-test
-	$(MKINITRAMFS) build $(C_SDK_SRC)/libc-test.toml -o $(LIBC_TEST_DIR)/initramfs.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/runtime/libc-test.toml -o $(LIBC_TEST_DIR)/initramfs.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
 	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000'
 	$(LIBC_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
@@ -217,7 +217,7 @@ rust-suite: rust-port initramfs-gnu
 		$(BIOS_TEST_IMAGE) -cpu max -m 4G -smp 4 $(LIBC_TEST_NET)
 
 nasm-port make-port: %-port: c-sdk
-	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash $(C_SDK_SRC)/build-port.sh $* $(C_SDK) $(C_PORTS)
+	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash $(C_SDK_SRC)/tools/build-port.sh $* $(C_SDK) $(C_PORTS)
 	./scripts/check-user-elf.sh $(C_PORTS)/bin/$*
 
 .PHONY: bash-port bash-build-tools native-bash-test coreutils-source coreutils-port gnu-utils-source gnu-utils-port doas-port procps-port procps-test initramfs-gnu initramfs-dev-gnu native-coreutils-test gnu-coreutils-test
@@ -319,19 +319,19 @@ native-coreutils-test: initramfs-dev
 
 c-port-fixture: c-sdk
 	mkdir -p $(C_SDK)/tests
-	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/port-test.c -o $(C_SDK)/tests/port-test
+	SAEOS_CLANG=$(SAEOS_CLANG) $(C_SDK)/saeos-cc -std=c11 -O2 -Wall -Wextra -Werror $(C_SDK_SRC)/tests/ports/port-test.c -o $(C_SDK)/tests/port-test
 	./scripts/check-user-elf.sh $(C_SDK)/tests/port-test
-	bash $(C_SDK_SRC)/prepare-port-test.sh $(C_PORTS)/fixture
+	bash $(C_SDK_SRC)/tests/ports/prepare-port-test.sh $(C_PORTS)/fixture
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 
 nasm-port-test: nasm-port c-port-fixture
-	$(MKINITRAMFS) build $(C_SDK_SRC)/port-initramfs.toml -o $(C_PORTS)/nasm-test.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/ports/port-initramfs.toml -o $(C_PORTS)/nasm-test.cpio
 	INITRAMFS=$(C_PORTS)/nasm-test.cpio CMDLINE='init=/test/port-test -- nasm' QEMU_TEST_EXPECT='saeos NASM: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
 
 make-port-test: nasm-port make-port c-port-fixture
 	$(USER_BUILD) -p sh
-	$(MKINITRAMFS) build $(C_SDK_SRC)/port-initramfs.toml -o $(C_PORTS)/make-test.cpio --test-fixtures
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/ports/port-initramfs.toml -o $(C_PORTS)/make-test.cpio --test-fixtures
 	INITRAMFS=$(C_PORTS)/make-test.cpio CMDLINE='init=/test/port-test -- make' QEMU_TEST_EXPECT='saeos parallel Make: PASS' \
 		./scripts/run-qemu-test.sh $(BIOS_TEST_IMAGE) -m 1G -smp 2
 

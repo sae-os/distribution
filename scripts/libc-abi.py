@@ -9,7 +9,7 @@ compat.mkdir(parents=True, exist_ok=True)
 nodes = {}
 abis = ("SAEOS_1.0", "SAEOS_1.1", "SAEOS_1.2", "SAEOS_1.3", "SAEOS_1.4", "SAEOS_1.5", "SAEOS_1.6", "SAEOS_1.7", "SAEOS_1.8", "SAEOS_1.9", "SAEOS_1.10", "SAEOS_1.11", "SAEOS_1.12", "SAEOS_1.13", "SAEOS_1.14", "SAEOS_1.15", "SAEOS_1.16", "SAEOS_1.17", "SAEOS_1.18", "SAEOS_1.19", "SAEOS_1.20", "SAEOS_1.21", "SAEOS_1.22", "SAEOS_1.23")
 for abi in abis:
-    names = (Path("sources/c-sdk") / abi).read_text().splitlines()
+    names = (Path("sources/c-sdk/abi") / abi).read_text().splitlines()
     for name in names:
         if name in nodes:
             sys.exit(f"duplicate ABI entry {name}")

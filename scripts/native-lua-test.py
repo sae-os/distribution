@@ -68,7 +68,7 @@ def main():
             # Keep the kernel, compiler, guest settings and benchmark driver identical.
             text = dev.read_text()
             for path in ["target/saeos-sdk/lib/ld-saeos-x86_64.so.1",
-                         "target/saeos-sdk/lib/libc.so.1", "sources/c-sdk/lua.sh"]:
+                         "target/saeos-sdk/lib/libc.so.1", "sources/c-sdk/lua/lua.sh"]:
                 original = str(root / path)
                 if original not in text:
                     raise ValueError(f"missing dev image input {path}")

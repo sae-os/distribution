@@ -15,9 +15,9 @@ dynamic-sdk: c-sdk
 	$(MKHEADERS) --exports > $(DYN_LIB)/exports
 	python3 scripts/libc-abi.py $(DYN_LIB)
 	llvm-objcopy --set-symbols-visibility=$(DYN_LIB)/exports=default $(PIC_OUT)/liblibsaeos.a $(DYN_LIB)/pic.a
-	$(DYN_CC) -fPIC -c $(C_SDK_SRC)/crt-dso.S -o $(DYN_LIB)/crt-dso.o
-	$(DYN_CC) -fPIC -c $(C_SDK_SRC)/Scrt1.S -o $(DYN_LIB)/Scrt1.o
-	$(DYN_CC) -fPIC -O2 -c $(C_SDK_SRC)/strtold.c -o $(DYN_LIB)/pic-strtold.o
+	$(DYN_CC) -fPIC -c $(C_SDK_SRC)/crt/crt-dso.S -o $(DYN_LIB)/crt-dso.o
+	$(DYN_CC) -fPIC -c $(C_SDK_SRC)/crt/Scrt1.S -o $(DYN_LIB)/Scrt1.o
+	$(DYN_CC) -fPIC -O2 -c $(C_SDK_SRC)/libc/strtold.c -o $(DYN_LIB)/pic-strtold.o
 	ld.lld -shared -Bsymbolic -z now -z relro -z defs --gc-sections --version-script=$(DYN_LIB)/libc.map -soname libc.so.1 -o $(DYN_LIB)/libc.so.1 --whole-archive $(DYN_LIB)/pic.a --no-whole-archive $(DYN_LIB)/pic-strtold.o
 	ld.lld -shared -Bsymbolic -z now -z relro -z defs --gc-sections --version-script=$(DYN_LIB)/compat.map -soname libc.so.1 -o $(C_SDK)/compat/v1.2/libc.so.1 --whole-archive $(DYN_LIB)/pic.a --no-whole-archive $(DYN_LIB)/pic-strtold.o
 	echo 'INPUT ( /lib/libc.so.1 )' > $(DYN_LIB)/guest-lib.so
@@ -26,7 +26,7 @@ dynamic-sdk: c-sdk
 	python3 scripts/check-dynamic.py $(DYN_LIB)
 
 .PHONY: ldso-test ldso-lazy-test ldso-debug-test ldso-binding-test ldso-kernel-test dlopen-test ldso-tls-test ldso-preload-test rtld-next-test ldso-stress-test ldso-host-test dynamic-test dynamic-image
-DIRECT_FLAGS = -pie -O2 $(C_SDK_SRC)/direct.c -L$(C_SDK)/tests -ldirect -Wl,--dynamic-linker=/missing/ld.so
+DIRECT_FLAGS = -pie -O2 $(C_SDK_SRC)/tests/loader/direct.c -L$(C_SDK)/tests -ldirect -Wl,--dynamic-linker=/missing/ld.so
 .PHONY: ldso-version-test dlvsym-test libc-abi-test
 ldso-version-test dlvsym-test libc-abi-test: ldso-test
 
@@ -35,8 +35,8 @@ target/v12/.built: scripts/ldso-history.sh
 	touch $@
 
 VER_TEST = $(C_SDK)/tests
-VER_PROVIDER = -shared -fPIC $(C_SDK_SRC)/versions.c -Wl,--version-script=$(C_SDK_SRC)/versions.map,-soname,libversions.so
-VER_CLIENT = $(C_SDK_SRC)/version-client.c -L$(VER_TEST) -lversions -Wl,-z,lazy,-rpath,/test
+VER_PROVIDER = -shared -fPIC $(C_SDK_SRC)/tests/loader/versions.c -Wl,--version-script=$(C_SDK_SRC)/tests/loader/versions.map,-soname,libversions.so
+VER_CLIENT = $(C_SDK_SRC)/tests/loader/version-client.c -L$(VER_TEST) -lversions -Wl,-z,lazy,-rpath,/test
 target/v13/.built: scripts/ldso-history.sh
 	bash $< v13
 	touch $@
@@ -60,35 +60,35 @@ dynamic-image: dynamic-sdk target/v12/.built target/v13/.built target/v14/.built
 	mkdir -p $(VER_TEST)
 	$(DYN_CC) $(VER_PROVIDER) -Wl,--hash-style=gnu -o $(VER_TEST)/libversions.so
 	$(DYN_CC) $(VER_PROVIDER) -Wl,--hash-style=sysv -o $(VER_TEST)/sysv.so
-	$(DYN_CC) -pie -Wl,--no-pie -g $(C_SDK_SRC)/inspect-test.c -o $(VER_TEST)/inspect
-	$(DYN_CC) -shared -fPIC $(C_SDK_SRC)/audit-helper.c -o $(VER_TEST)/libhelper.so
-	for mode in LOG REDIRECT BAD INVALID SECOND; do $(DYN_CC) -shared -fPIC -D$$mode $(C_SDK_SRC)/auditor.c -L$(VER_TEST) -lhelper -Wl,-rpath,/test -o $(VER_TEST)/$$mode.so || exit; done
-	$(DYN_CC) -pie -Wl,-z,lazy,-rpath,/test $(C_SDK_SRC)/audit-client.c -L$(VER_TEST) -lversions -o $(VER_TEST)/audit-client
+	$(DYN_CC) -pie -Wl,--no-pie -g $(C_SDK_SRC)/tests/loader/inspect-test.c -o $(VER_TEST)/inspect
+	$(DYN_CC) -shared -fPIC $(C_SDK_SRC)/tests/loader/audit-helper.c -o $(VER_TEST)/libhelper.so
+	for mode in LOG REDIRECT BAD INVALID SECOND; do $(DYN_CC) -shared -fPIC -D$$mode $(C_SDK_SRC)/tests/loader/auditor.c -L$(VER_TEST) -lhelper -Wl,-rpath,/test -o $(VER_TEST)/$$mode.so || exit; done
+	$(DYN_CC) -pie -Wl,-z,lazy,-rpath,/test $(C_SDK_SRC)/tests/loader/audit-client.c -L$(VER_TEST) -lversions -o $(VER_TEST)/audit-client
 	$(DYN_CC) -shared -fPIC $(VER_CLIENT) -o $(VER_TEST)/ver-client.so
 	$(DYN_CC) -pie -fno-pic -DEXEC $(VER_CLIENT) -Wl,--no-pie -o $(VER_TEST)/copy
-	$(DYN_CC) -shared -fPIC -O2 -DUNRELATED $(C_SDK_SRC)/plugin.c -o $(C_SDK)/tests/plugin.so
+	$(DYN_CC) -shared -fPIC -O2 -DUNRELATED $(C_SDK_SRC)/tests/loader/plugin.c -o $(C_SDK)/tests/plugin.so
 	python3 scripts/version-fixtures.py $(VER_TEST)
-	$(DYN_CC) -shared -fPIC -O2 -DUNRESOLVED $(C_SDK_SRC)/plugin.c -o $(C_SDK)/tests/broken.so
-	$(DYN_CC) -shared -fPIC -O2 $(C_SDK_SRC)/plugin.c -o $(C_SDK)/tests/libdirect.so
-	$(DYN_CC) -shared -fPIC -O2 -DLAYER=1 $(C_SDK_SRC)/preload-layer.c -o $(C_SDK)/tests/one.so
-	$(DYN_CC) -shared -fPIC -O2 -DLAYER=2 $(C_SDK_SRC)/preload-layer.c -o $(C_SDK)/tests/two.so
-	$(DYN_CC) -shared -fPIC -O2 -DLOCAL $(C_SDK_SRC)/preload-layer.c -L$(C_SDK)/tests -Wl,--no-as-needed,-rpath,/extra -ldirect -o $(C_SDK)/tests/local.so
-	$(DYN_CC) -pie -O2 -Wl,-E,-rpath,/extra $(C_SDK_SRC)/preload-test.c -L$(C_SDK)/tests -ldirect -o $(C_SDK)/tests/preload
+	$(DYN_CC) -shared -fPIC -O2 -DUNRESOLVED $(C_SDK_SRC)/tests/loader/plugin.c -o $(C_SDK)/tests/broken.so
+	$(DYN_CC) -shared -fPIC -O2 $(C_SDK_SRC)/tests/loader/plugin.c -o $(C_SDK)/tests/libdirect.so
+	$(DYN_CC) -shared -fPIC -O2 -DLAYER=1 $(C_SDK_SRC)/tests/loader/preload-layer.c -o $(C_SDK)/tests/one.so
+	$(DYN_CC) -shared -fPIC -O2 -DLAYER=2 $(C_SDK_SRC)/tests/loader/preload-layer.c -o $(C_SDK)/tests/two.so
+	$(DYN_CC) -shared -fPIC -O2 -DLOCAL $(C_SDK_SRC)/tests/loader/preload-layer.c -L$(C_SDK)/tests -Wl,--no-as-needed,-rpath,/extra -ldirect -o $(C_SDK)/tests/local.so
+	$(DYN_CC) -pie -O2 -Wl,-E,-rpath,/extra $(C_SDK_SRC)/tests/loader/preload-test.c -L$(C_SDK)/tests -ldirect -o $(C_SDK)/tests/preload
 	$(DYN_CC) $(DIRECT_FLAGS) -o $(C_SDK)/tests/direct
 	$(DYN_CC) $(DIRECT_FLAGS) -Wl,--no-pie -o $(C_SDK)/tests/fixed
-	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/plugin.c -o $(C_SDK)/tests/lazy-plugin.so
-	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/lazy-abi.c -o $(C_SDK)/tests/libabi.so
-	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/lazy-client.c -o $(C_SDK)/tests/client.so
-	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 -DBROKEN $(C_SDK_SRC)/lazy-client.c -o $(C_SDK)/tests/missing.so
-	$(DYN_CC) -pie -Wl,-z,lazy,-rpath,/test -O2 $(C_SDK_SRC)/lazy-test.c -L$(C_SDK)/tests -labi -o $(C_SDK)/tests/lazy
-	$(DYN_CC) -pie -O2 $(C_SDK_SRC)/dynamic-test.c -o $(C_SDK)/tests/dynamic
-	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/namespace-plugin.c -o $(VER_TEST)/ns.so
-	$(DYN_CC) -shared -fPIC -DOVERSIZE -O2 $(C_SDK_SRC)/namespace-plugin.c -o $(VER_TEST)/big.so
-	$(DYN_CC) -shared -fPIC -DAUDITOR -O2 $(C_SDK_SRC)/namespace-plugin.c -o $(VER_TEST)/ns-audit.so
-	$(DYN_CC) -pie -Wl,--no-pie -g $(C_SDK_SRC)/namespace-test.c -o $(VER_TEST)/namespaces
-	$(DYN_CC) -pie -O2 $(C_SDK_SRC)/vdso-test.c -o $(VER_TEST)/vdso-test
+	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/tests/loader/plugin.c -o $(C_SDK)/tests/lazy-plugin.so
+	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/tests/loader/lazy-abi.c -o $(C_SDK)/tests/libabi.so
+	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/tests/loader/lazy-client.c -o $(C_SDK)/tests/client.so
+	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 -DBROKEN $(C_SDK_SRC)/tests/loader/lazy-client.c -o $(C_SDK)/tests/missing.so
+	$(DYN_CC) -pie -Wl,-z,lazy,-rpath,/test -O2 $(C_SDK_SRC)/tests/loader/lazy-test.c -L$(C_SDK)/tests -labi -o $(C_SDK)/tests/lazy
+	$(DYN_CC) -pie -O2 $(C_SDK_SRC)/tests/loader/dynamic-test.c -o $(C_SDK)/tests/dynamic
+	$(DYN_CC) -shared -fPIC -Wl,-z,lazy -O2 $(C_SDK_SRC)/tests/loader/namespace-plugin.c -o $(VER_TEST)/ns.so
+	$(DYN_CC) -shared -fPIC -DOVERSIZE -O2 $(C_SDK_SRC)/tests/loader/namespace-plugin.c -o $(VER_TEST)/big.so
+	$(DYN_CC) -shared -fPIC -DAUDITOR -O2 $(C_SDK_SRC)/tests/loader/namespace-plugin.c -o $(VER_TEST)/ns-audit.so
+	$(DYN_CC) -pie -Wl,--no-pie -g $(C_SDK_SRC)/tests/loader/namespace-test.c -o $(VER_TEST)/namespaces
+	$(DYN_CC) -pie -O2 $(C_SDK_SRC)/tests/loader/vdso-test.c -o $(VER_TEST)/vdso-test
 	python3 scripts/check-plt.py $(C_SDK)/tests
-	$(MKINITRAMFS) build $(C_SDK_SRC)/dynamic.toml -o $(C_SDK)/tests/dynamic.cpio
+	$(MKINITRAMFS) build $(C_SDK_SRC)/tests/loader/dynamic.toml -o $(C_SDK)/tests/dynamic.cpio
 	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test'
 
 .PHONY: vdso-test

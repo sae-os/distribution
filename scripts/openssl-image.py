@@ -127,10 +127,10 @@ def main():
         tree(f"{stage}/lib/clang", "/usr/lib/clang")
         tree(f"{stage}/share/licenses/llvm", "/usr/share/licenses/llvm")
         file("sources/ports/llvm/lua.sha256", "/usr/share/saeos-dev/lua.sha256")
-        file("sources/c-sdk/lua.sh", "/usr/share/saeos-dev/lua.sh")
-        file("sources/c-sdk/bootstrap-lua.sh", "/usr/share/saeos-dev/bootstrap-lua.sh", 0o755)
+        file("sources/c-sdk/lua/lua.sh", "/usr/share/saeos-dev/lua.sh")
+        file("sources/c-sdk/lua/bootstrap-lua.sh", "/usr/share/saeos-dev/bootstrap-lua.sh", 0o755)
         for source in ("lua-inspect.c", "lua-audit.c", "audit-bench.c", "lua-namespace.c", "namespace-demo.lua", "namespace-bench.c"):
-            file(f"sources/c-sdk/{source}", f"/usr/share/saeos-dev/{source}")
+            file(f"sources/c-sdk/lua/{source}", f"/usr/share/saeos-dev/{source}")
         file("docs/native-builds.md", "/usr/share/saeos-dev/README")
     lines = []
     for kind, items in image.items():
