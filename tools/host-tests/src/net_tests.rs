@@ -1,5 +1,6 @@
 use crate::cmdline::Params;
 use crate::dns_wire::{self, Answer, Name};
+use crate::fs::readiness::{POLLIN, POLLOUT};
 use crate::fs::{Errno, FileTable, OpenFlags, file::OpenFile};
 use crate::net::{
     config::{Mode, Settings},
@@ -201,7 +202,7 @@ fn gateway_arp_then_udp_and_echo_use_the_right_endpoints() {
     stack.receive(&frame(ROUTER_MAC, MAC, ETH_IPV4, &ip), 2);
     assert_eq!(
         socket
-            .receive(|source, bytes| Ok((source, bytes.to_vec())))
+            .receive(false, |source, bytes| Ok((source, bytes.to_vec())))
             .unwrap(),
         (remote, b"answer".to_vec())
     );
@@ -227,7 +228,9 @@ fn gateway_arp_then_udp_and_echo_use_the_right_endpoints() {
     stack.receive(&frame(ROUTER_MAC, MAC, ETH_IPV4, &reply), 4);
     assert!(
         socket
-            .receive(|source, bytes| Ok(ping_probe::matches(peer, source, &probe, bytes)))
+            .receive(false, |source, bytes| Ok(ping_probe::matches(
+                peer, source, &probe, bytes
+            )))
             .unwrap()
     );
     assert!(!ping_probe::matches(ROUTER, destination, &probe, &echo));
@@ -239,21 +242,21 @@ fn gateway_arp_then_udp_and_echo_use_the_right_endpoints() {
 fn socket_queue_preserves_datagrams_and_copy_failure_is_retryable() {
     let socket = Sockets::new().open(Kind::Udp).unwrap();
     let peer = SocketAddrV4::new(ROUTER, 53);
-    for i in 0..8 {
+    for i in 0..32 {
         assert!(socket.enqueue(peer, &[i]));
     }
     assert!(!socket.enqueue(peer, b"overflow"));
     assert_eq!(
-        socket.receive::<()>(|_, _| Err(Errno::EFAULT)),
+        socket.receive::<()>(false, |_, _| Err(Errno::EFAULT)),
         Err(Errno::EFAULT)
     );
-    for i in 0..8 {
+    for i in 0..32 {
         assert_eq!(
-            socket.receive(|from, bytes| Ok((from, bytes.to_vec()))),
+            socket.receive(false, |from, bytes| Ok((from, bytes.to_vec()))),
             Ok((peer, vec![i]))
         );
     }
-    assert_eq!(socket.receive(|_, _| Ok(())), Err(Errno::EAGAIN));
+    assert_eq!(socket.receive(false, |_, _| Ok(())), Err(Errno::EAGAIN));
 }
 
 #[test]
@@ -355,4 +358,162 @@ fn tcp_c_socket_status_endpoints_and_connection_error() {
     assert_eq!(tcp.socket_error(&socket), Errno::ETIMEDOUT as i32);
     assert_eq!(tcp.socket_error(&socket), 0);
     assert_eq!(tcp.write(&socket, b"x"), Err(Errno::ETIMEDOUT));
+}
+
+/// Talks from this computer to itself. No frame leaves, and nothing polls.
+#[test]
+fn loopback_needs_no_adapter() {
+    let params = Params::parse("net=off");
+    let mut stack = Stack::new([0; 6], Settings::parse(&params).unwrap(), 0, 0);
+    let home = Ipv4Addr::LOCALHOST;
+    let random = || Ok(u64::from(u32::MAX) - 10);
+    let at = |port| SocketAddrV4::new(home, port);
+
+    // Nobody listens yet.
+    let client = stack.tcp.open().unwrap();
+    let connect = |stack: &mut Stack, client: &_, address| {
+        let result = stack.tcp.connect(client, address, home, 0, random);
+        stack.settle(0);
+        result
+    };
+    assert_eq!(
+        connect(&mut stack, &client, at(80)),
+        Err(Errno::EINPROGRESS)
+    );
+    assert_eq!(stack.tcp.socket_error(&client), Errno::ECONNREFUSED as i32);
+
+    let listener = stack.tcp.open().unwrap();
+    let unspecified = Ipv4Addr::UNSPECIFIED;
+    stack
+        .tcp
+        .bind(&listener, at(80), unspecified, random)
+        .unwrap();
+    stack.tcp.listen(&listener, 4).unwrap();
+    // One connection after the other: none of them waits for late packets.
+    for round in 0..300 {
+        let client = stack.tcp.open().unwrap();
+        assert_eq!(
+            connect(&mut stack, &client, at(80)),
+            Err(Errno::EINPROGRESS)
+        );
+        assert_eq!(connect(&mut stack, &client, at(80)), Err(Errno::EISCONN));
+        let (server, peer) = stack
+            .tcp
+            .accept(&listener, |server, peer| Ok((server, peer)))
+            .unwrap();
+        assert_eq!(stack.tcp.endpoints(&client).unwrap(), (peer, Some(at(80))));
+
+        let sent: Vec<u8> = (0..100_000_u32).map(|i| (i % 251 + round) as u8).collect();
+        let (mut out, mut got) = (0, Vec::new());
+        // More than one round is plenty only for the first connection.
+        let sent = if round == 0 { &sent[..] } else { &sent[..1000] };
+        while got.len() < sent.len() {
+            if out < sent.len() {
+                out += stack.tcp.write(&client, &sent[out..]).unwrap();
+                stack.settle(0);
+            }
+            let first = stack
+                .tcp
+                .read(&server, 1, true, |data| Ok(data[0]))
+                .unwrap();
+            assert_eq!(first, sent[got.len()]);
+            got.extend(
+                stack
+                    .tcp
+                    .read(&server, usize::MAX, false, |data| Ok(data.to_vec()))
+                    .unwrap(),
+            );
+            stack.settle(0);
+        }
+        assert!(got == sent);
+        stack.tcp.shutdown(&client, false, true).unwrap();
+        stack.settle(0);
+        assert_eq!(
+            stack.tcp.read(&server, 1, false, |data| Ok(data.len())),
+            Ok(0)
+        );
+        drop((client, server));
+        stack.settle(0);
+    }
+
+    let (left, right) = (
+        stack.sockets.open(Kind::Udp).unwrap(),
+        stack.sockets.open(Kind::Udp).unwrap(),
+    );
+    stack.bind(&right, at(9)).unwrap();
+    stack.sockets.connect(&left, home, at(9)).unwrap();
+    assert_eq!(crate::fs::Inode::poll_events(&*right), POLLOUT);
+    stack.send(&left, at(9), b"over", 0).unwrap();
+    stack.settle(0);
+    assert_eq!(crate::fs::Inode::poll_events(&*right), POLLIN | POLLOUT);
+    let (from, data) = right
+        .receive(false, |from, data| Ok((from, data.to_vec())))
+        .unwrap();
+    assert_eq!(
+        (from, &data[..]),
+        (stack.sockets.name(&left).unwrap(), &b"over"[..])
+    );
+    // A connected socket hears nobody but its peer.
+    let stranger = stack.sockets.open(Kind::Udp).unwrap();
+    stack.send(&stranger, from, b"no", 0).unwrap();
+    stack.send(&right, from, b"yes", 0).unwrap();
+    stack.settle(0);
+    assert_eq!(
+        left.receive(true, |_, data| Ok(data.to_vec())).unwrap(),
+        b"yes"
+    );
+    assert_eq!(
+        left.receive(false, |_, data| Ok(data.to_vec())).unwrap(),
+        b"yes"
+    );
+    assert_eq!(left.receive(false, |_, _| Ok(())), Err(Errno::EAGAIN));
+
+    // Nothing but this computer can be reached.
+    let away = SocketAddrV4::new(ROUTER, 9);
+    assert_eq!(
+        stack.send(&stranger, away, b"no", 0),
+        Err(Errno::EADDRNOTAVAIL)
+    );
+    assert!(stack.front().is_none());
+}
+
+/// The address of the adapter also stays inside, and 127.0.0.1 never comes in.
+#[test]
+fn own_address_loops_and_loopback_is_not_taken_from_the_wire() {
+    let mut stack = static_stack();
+    let socket = stack.sockets.open(Kind::Udp).unwrap();
+    stack
+        .bind(&socket, SocketAddrV4::new(Ipv4Addr::UNSPECIFIED, 9))
+        .unwrap();
+    stack
+        .send(&socket, SocketAddrV4::new(HOST, 9), b"me", 0)
+        .unwrap();
+    stack.settle(0);
+    let (from, data) = socket
+        .receive(false, |from, data| Ok((from, data.to_vec())))
+        .unwrap();
+    assert_eq!((from, &data[..]), (SocketAddrV4::new(HOST, 9), &b"me"[..]));
+    assert!(stack.front().is_none());
+
+    for (src, dst) in [
+        (ROUTER, Ipv4Addr::LOCALHOST),
+        (Ipv4Addr::LOCALHOST, HOST),
+        (HOST, HOST),
+    ] {
+        let payload = Datagram {
+            src: 53,
+            dst: 9,
+            payload: b"evil",
+        }
+        .encode(src, dst);
+        let packet = IpPacket {
+            src,
+            dst,
+            protocol: UDP,
+            payload: &payload,
+        }
+        .encode();
+        stack.receive(&frame(ROUTER_MAC, MAC, ETH_IPV4, &packet), 1);
+        assert_eq!(socket.receive(false, |_, _| Ok(())), Err(Errno::EAGAIN));
+    }
 }
