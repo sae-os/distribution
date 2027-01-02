@@ -150,6 +150,43 @@ cxx-test: cxx-port
 	CMDLINE='init=/test/libc-first' $(CXX_TEST) $(BIOS_TEST_IMAGE) -m 1G -smp 4
 	CMDLINE='init=/test/unwind-first' $(CXX_TEST) $(UEFI_TEST_IMAGE) -m 1G -smp 4
 
+# Rust with its standard library for x86_64-unknown-saeos.
+RUST_DIR := target/rust
+RUST_TARGET := x86_64-unknown-saeos
+RUST_CARGO = SAEOS_CLANG=$(SAEOS_CLANG) CARGO_TARGET_DIR=$(RUST_DIR)/$(1) $(RUST_DIR)/toolchain/bin/cargo
+RUST_TEST = INITRAMFS=$(RUST_DIR)/test/initramfs.cpio \
+	CMDLINE='loglevel=3 $(NET_STATIC) init=/test/rust' QEMU_TEST_TIMEOUT=120 \
+	QEMU_TEST_EXPECT='rust-test: all PASS' ./scripts/run-qemu-test.sh
+.PHONY: rust-port rust-test rust-suite ripgrep-port
+rust-port: cxx-port
+	SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/rust/build.sh $(C_SDK) $(CXX_DIR)/stage $(RUST_DIR)
+
+rust-test: rust-port
+	$(call RUST_CARGO,test) build --release --locked --target $(RUST_TARGET) \
+		--manifest-path sources/ports/rust/test/Cargo.toml
+	$(MKINITRAMFS) build sources/ports/rust/test/image.toml -o $(RUST_DIR)/test/initramfs.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
+	+$(KERNEL_MAKE) uefi FEATURES='$(UEFI_TEST_FEATURES),rtc,user-test,e1000'
+	$(RUST_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
+	$(RUST_TEST) $(BIOS_TEST_IMAGE) -cpu max -m 1G -smp 1 $(LIBC_TEST_NET)
+	$(RUST_TEST) $(UEFI_TEST_IMAGE) -cpu max -m 1G -smp 4 $(LIBC_TEST_NET)
+
+# Unchanged, from crates.io.
+ripgrep-port: rust-port
+	SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/rust/ripgrep.sh $(C_PORTS)/distfiles $(RUST_DIR)
+
+# The tests of core, alloc and std that come with Rust, in one boot. Those left
+# out are in skip.txt, each with its reason.
+rust-suite: rust-port initramfs-gnu
+	$(call RUST_CARGO,test) build --release --locked --target $(RUST_TARGET) \
+		--manifest-path sources/ports/rust/test/Cargo.toml
+	SAEOS_CLANG=$(SAEOS_CLANG) bash sources/ports/rust/suite.sh $(RUST_DIR)
+	$(MKINITRAMFS) build target/initramfs-gnu.toml --add-manifest $(RUST_DIR)/suite/image.toml -o $(RUST_DIR)/suite.cpio
+	+$(KERNEL_MAKE) bios FEATURES='$(BIOS_TEST_FEATURES),rtc,user-test,e1000'
+	INITRAMFS=$(RUST_DIR)/suite.cpio CMDLINE='loglevel=3 $(NET_STATIC) init=/test/rust -- suite' \
+		QEMU_TEST_TIMEOUT=1200 QEMU_TEST_EXPECT='suite: 0 programs FAILED' ./scripts/run-qemu-test.sh \
+		$(BIOS_TEST_IMAGE) -cpu max -m 4G -smp 4 $(LIBC_TEST_NET)
+
 nasm-port make-port: %-port: c-sdk
 	SAEOS_CLANG=$(SAEOS_CLANG) SAEOS_AR=$(SAEOS_AR) bash $(C_SDK_SRC)/build-port.sh $* $(C_SDK) $(C_PORTS)
 	./scripts/check-user-elf.sh $(C_PORTS)/bin/$*

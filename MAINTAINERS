@@ -1346,6 +1346,14 @@ L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/kernel/src/random/
 
+RUST STANDARD LIBRARY
+M:	Sreehari Anil <sreeharianil@saeos.dev>
+L:	saeos-devel@googlegroups.com
+S:	Maintained
+F:	docs/rust.md
+F:	sources/c-sdk/mkheaders/src/rust.rs
+F:	sources/ports/rust/
+
 SCHEDULER
 M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
@@ -1565,6 +1573,7 @@ M:	Sreehari Anil <sreeharianil@saeos.dev>
 L:	saeos-devel@googlegroups.com
 S:	Maintained
 F:	sources/kernel/src/fs/local.rs
+F:	sources/kernel/src/fs/timeout.rs
 F:	sources/kernel/src/syscall/local.rs
 F:	sources/runtime/libsaeos/src/local.rs
 

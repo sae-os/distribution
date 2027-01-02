@@ -12,6 +12,7 @@ help:
 	@echo "  all bios uefi asm asm-bios asm-uefi check kernel-check kernel-clippy"
 	@echo "  userspace initramfs initramfs-test (from initramfs.toml)"
 	@echo "  c-sdk c-sdk-test signal-test libc-test headers_check nasm-port-test make-port-test"
+	@echo "  rust-port rust-test rust-suite ripgrep-port (Rust with its standard library)"
 	@echo "  bash-port native-bash-test coreutils-source native-coreutils-test"
 	@echo "  initramfs-dev dev BOOT=bios (developer image with the C SDK installed in /usr)"
 	@echo "  process-bench (PROCESS_BENCH_MODE=quick reduces counts and skips Bash configure, DEV_KERNEL_PROFILE=dev for debug)"
