@@ -24,8 +24,8 @@
   (pin "c-sdk"
     (path "sources/c-sdk")
     (remote "https://github.com/sae-os/c-sdk.git")
-    (commit "092be20714947179c354350c137fea5c35c12b8d")
-    (oid "092be20714947179c354350c137fea5c35c12b8d"))
+    (commit "be6c8d18f40f9d9c881dd64f86c47020a7a9917b")
+    (oid "be6c8d18f40f9d9c881dd64f86c47020a7a9917b"))
 
   (pin "crypto"
     (path "sources/crypto")
@@ -42,8 +42,8 @@
   (pin "kernel"
     (path "sources/kernel")
     (remote "https://github.com/sae-os/kernel.git")
-    (commit "dadb8240894dd71c58c8170328b9babad4260293")
-    (oid "dadb8240894dd71c58c8170328b9babad4260293"))
+    (commit "e29ead3fab44555ac8f672e065b1823fdd8e5a6b")
+    (oid "e29ead3fab44555ac8f672e065b1823fdd8e5a6b"))
 
   (pin "mkinitramfs"
     (path "sources/mkinitramfs")
@@ -66,8 +66,8 @@
   (pin "runtime"
     (path "sources/runtime")
     (remote "https://github.com/sae-os/runtime.git")
-    (commit "cb3f777d3066fd34668bd0c05de718cbafa7a17a")
-    (oid "cb3f777d3066fd34668bd0c05de718cbafa7a17a"))
+    (commit "52195d6ea598ef48d66acf3ef8d258dd3e784cfa")
+    (oid "52195d6ea598ef48d66acf3ef8d258dd3e784cfa"))
 
   (pin "userland"
     (path "sources/userland")

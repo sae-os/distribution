@@ -1,7 +1,7 @@
 {
   "inputs": {
-    "manifest.lock": "25081d3e7169da5658c78c7d088aae9bf48b8e5c0bbe679730478c5b9c39242d",
-    "manifest.sexp": "fb8e9d4d2311b09077dd2b1e6d23496a477c147194033e2844c09098a4abe514"
+    "manifest.lock": "bcf8e70cc32381323341191a6938f8eb7c94059e3ecdaf2674939dcaaed30160",
+    "manifest.sexp": "3428e9d1478cd2e8aeb09fda8a1204cc6c801f730d91673fa8c415f59ae81f91"
   },
   "projects": [
     {
@@ -89,39 +89,39 @@
       }
     },
     {
-      "commit": "dadb8240894dd71c58c8170328b9babad4260293",
-      "hash": "sha256-9vFqqRwYzLbR1+mNfGaYSAm6psk76IapCcSBtheZurw=",
+      "commit": "e29ead3fab44555ac8f672e065b1823fdd8e5a6b",
+      "hash": "sha256-y23ZCKbytgrjuIXd1GEiEpfrtX3isjCuONx5XUZ5gog=",
       "id": "kernel",
       "parent": null,
       "path": "sources/kernel",
       "remote": "https://github.com/sae-os/kernel.git",
       "selector": {
         "kind": "commit",
-        "value": "dadb8240894dd71c58c8170328b9babad4260293"
+        "value": "e29ead3fab44555ac8f672e065b1823fdd8e5a6b"
       }
     },
     {
-      "commit": "cb3f777d3066fd34668bd0c05de718cbafa7a17a",
-      "hash": "sha256-Y7o+oY7kdxmokt1PPf4chxl03RYcm/4kZiKlrgsN/Nc=",
+      "commit": "52195d6ea598ef48d66acf3ef8d258dd3e784cfa",
+      "hash": "sha256-IjWmXmDxSN4TIg5iNLB9/VeDieEhT9VnHrR20JiqG38=",
       "id": "runtime",
       "parent": null,
       "path": "sources/runtime",
       "remote": "https://github.com/sae-os/runtime.git",
       "selector": {
         "kind": "commit",
-        "value": "cb3f777d3066fd34668bd0c05de718cbafa7a17a"
+        "value": "52195d6ea598ef48d66acf3ef8d258dd3e784cfa"
       }
     },
     {
-      "commit": "092be20714947179c354350c137fea5c35c12b8d",
-      "hash": "sha256-IzBO6svPIkWKlwPAfOvRPhnIhFgnYHR2/qq/WyU6yq0=",
+      "commit": "be6c8d18f40f9d9c881dd64f86c47020a7a9917b",
+      "hash": "sha256-AOpO50AyKfVo1ZRik3JZASTNBWQSOFXsFJXsnaR+uQw=",
       "id": "c-sdk",
       "parent": null,
       "path": "sources/c-sdk",
       "remote": "https://github.com/sae-os/c-sdk.git",
       "selector": {
         "kind": "commit",
-        "value": "092be20714947179c354350c137fea5c35c12b8d"
+        "value": "be6c8d18f40f9d9c881dd64f86c47020a7a9917b"
       }
     },
     {
