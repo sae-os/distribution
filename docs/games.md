@@ -13,6 +13,7 @@ calls into SDL audio. Shaderc 2026.1 compiles the shaders for Vulkan.
 make games-ports   # target/games/sysroot
 make games-test    # sound and a race without graphics in QEMU
 make games-venus-test   # two races in Hyprland in QEMU, with OpenGL and Vulkan
+make games-native-test  # the same with the driver of an AMD GPU in the guest
 make iso ISO_PROFILE=games OUTPUT=target/live-games.iso
 make iso-run GPU=venus OUTPUT=target/live-games.iso   # play in QEMU
 ```
@@ -20,8 +21,8 @@ make iso-run GPU=venus OUTPUT=target/live-games.iso   # play in QEMU
 The first build downloads the release of SuperTuxKart with all tracks (726 MB).
 `games-test` plays tones through SDL and OpenAL on both kinds of sound card and
 checks the recording. Then the computer drives a race with three karts.
-`games-venus-test` needs the D-Bus display of QEMU and a GPU on the host. It leaves
-pictures of both races in `target/venus`.
+The last two need the D-Bus display of QEMU and a GPU on the host. They leave
+pictures of the races in `target/venus`.
 
 ## Play
 
@@ -49,13 +50,13 @@ supertuxkart --render-driver=vulkan
 ```
 
 The game remembers this. `--render-driver=opengl` goes back, and so does *Render
-driver* in Options, Graphics, Custom settings. In QEMU, this needs `GPU=venus`, see
-[Vulkan](usage.md#vulkan).
+driver* in Options, Graphics, Custom settings. In QEMU, this needs `GPU=venus` or
+`GPU=native`, see [Vulkan](usage.md#vulkan).
 
 ### Best graphics
 
-An RX 570 also runs the best graphics at about 100 frames per second. Raise
-the level in Options, Graphics, or start the game with:
+An RX 570 also runs the best graphics. Raise the level in Options, Graphics,
+or start the game with:
 
 ```sh
 supertuxkart --enable-dynamic-lights --enable-hd-textures --enable-bloom --enable-glow --enable-mlaa --enable-light-shaft --enable-ibl --enable-ssao --shadows=2048 --anisotropic=16

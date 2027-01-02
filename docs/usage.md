@@ -385,6 +385,34 @@ requests, and clients that get killed on 4 CPUs while they use it.
 of several programs end independently. `make hyprland-venus-test` shows `vkcube` next
 to an OpenGL window. They need the D-Bus display of QEMU and a GPU on the host.
 
+### Native context
+
+VirGL and Venus pass calls to the driver of the host. If the host has an AMD GPU, the
+guest can have the driver itself: Mesa's radeonsi and RADV make the commands for the
+GPU, and the kernel of the host runs them. `GPU=native` offers this, for OpenGL and
+Vulkan:
+
+```sh
+make iso-run GPU=native OUTPUT=target/live-hyprland.iso
+```
+
+In SuperTuxKart without a limit, on a Radeon 780M, Vulkan draws about 900 frames per
+second this way and 450 through Venus. OpenGL is as fast as with VirGL, and the host
+has less to do.
+
+It needs QEMU 11 and a virglrenderer with the amdgpu context, and a GPU that
+the Mesa of SaeOS knows. In your own QEMU command, add
+`blob=on,drm_native_context=on,hostmem=4G` instead of the options for Venus. To go
+back to VirGL for one program, set `MESA_LOADER_DRIVER_OVERRIDE=virtio_gpu`.
+
+Programs in the guest then hand commands straight to the GPU that also draws the
+desktop of the host. The GPU keeps their memory apart, but a program can hang it, and
+the reset takes the host's desktop along. Use this only for guests you trust.
+
+`make native-test` checks the render node with this option, `make native-mesa-test`
+runs OpenGL and Vulkan programs without a window, and `make hyprland-native-test` runs
+Hyprland with both.
+
 ## Networking
 
 The default configuration uses DHCP on a QEMU Intel E1000 NIC. The toggle
