@@ -7,6 +7,10 @@
  * for each other are certain to run in the wrong order. The last run checks
  * this with buffers that opt out of ordering.
  *
+ * A program may also free a buffer while its own job still reads it, as Mesa
+ * does with the buffers of a closed window. The kernel must keep the pages
+ * until the job is done, or the GPU faults and the client is lost.
+ *
  * Usage: polaris-implicit-test [FRAMES]
  */
 #include <errno.h>
@@ -236,12 +240,50 @@ static uint32_t run(uint32_t writer, uint32_t reader, int slots, uint32_t frames
     return wrong;
 }
 
+/* Return the number of wrong copies from buffers that were freed during the copy. */
+static uint32_t free_early(uint32_t ip, uint32_t frames)
+{
+    static const char *const ways[] = { "unmap", "clear", "close" };
+    struct engine e = open_engine(ip);
+    struct bo copy = use(&e, create(e.fd, FRAME_BYTES, AMDGPU_GEM_DOMAIN_GTT, 0), FRAME_BYTES, true);
+    uint32_t wrong = 0;
+    for (uint32_t frame = 1; frame <= frames; frame++) {
+        unsigned way = frame % 3;
+        struct bo source = use(&e, create(e.fd, FRAME_BYTES, AMDGPU_GEM_DOMAIN_VRAM, 0),
+                               FRAME_BYTES, false);
+        submit(&e, &source, NULL, frame);
+        uint64_t job = submit(&e, &copy, &source, 0);
+        if (way < 2) {
+            struct drm_amdgpu_gem_va va = {
+                .handle = way ? 0 : source.handle,
+                .operation = way ? AMDGPU_VA_OP_CLEAR : AMDGPU_VA_OP_UNMAP,
+                .va_address = source.va, .map_size = FRAME_BYTES };
+            CHECK(!drmCommandWrite(e.fd, DRM_AMDGPU_GEM_VA, &va, sizeof va));
+        }
+        CHECK(!drmCloseBufferHandle(e.fd, source.handle));
+        e.bo_count--; /* The next buffer gets the same address. */
+        finish(&e, job);
+        bool same = copy.map[FRAME_BYTES / 4 - 1] == frame;
+        for (unsigned i = 0; i < FRAME_BYTES / 4; i += 1024)
+            same &= copy.map[i] == frame;
+        if (!same && !wrong++)
+            printf("implicit: first wrong copy after %s\n", ways[way]);
+    }
+    printf("implicit: %s, freed early: %u of %u copies wrong\n",
+           ip == AMDGPU_HW_IP_GFX ? "GFX" : "SDMA", wrong, frames);
+    CHECK(!munmap(copy.map, FRAME_BYTES) && !munmap(e.commands.map, IB_BYTES * JOBS));
+    close(e.fd);
+    return wrong;
+}
+
 int main(int argc, char **argv)
 {
     static const uint32_t engines[] = { AMDGPU_HW_IP_GFX, AMDGPU_HW_IP_DMA };
     uint32_t frames = argc > 1 ? (uint32_t)strtoul(argv[1], NULL, 10) : 10000;
     uint32_t wrong = 0;
     CHECK(frames >= 100);
+    wrong += free_early(AMDGPU_HW_IP_GFX, 300);
+    wrong += free_early(AMDGPU_HW_IP_DMA, 300);
     for (int pair = 0; pair < 4; pair++)
         for (int slots = 1; slots <= 2; slots++)
             wrong += run(engines[pair / 2], engines[pair % 2], slots, frames, 0);

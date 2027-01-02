@@ -1116,6 +1116,8 @@ Eventfds and `poll` report them. These rules apply.
 - An expired wait returns `ETIME`. Mesa treats any other error as a fault.
 - Waits honor the caller's deadline. An object with no submitted work can
   wait forever and stays killable.
+- Freeing or unmapping a buffer waits for the jobs of the same client that use
+  it. Mesa leaves this wait to the kernel, as on Linux.
 - A submission waits for its dependencies before it is queued, up to five
   seconds. Mesa's submit thread handles wait-before-signal.
 - If work is on a ring and nothing completes for ten seconds, the GPU counts as
@@ -1132,8 +1134,9 @@ implement those operations.
   clients that die with work in flight. `/bin/fence-test hang` stops the GPU
   and needs a reboot.
 - `/bin/implicit-test [frames]` checks that the kernel orders jobs of two
-  processes that share a buffer, on every pair of engines. It ends with a
-  control without ordering, which must fail.
+  processes that share a buffer, on every pair of engines. It also frees
+  buffers that a running job still reads. It ends with a control without
+  ordering, which must fail.
 - `/bin/vk-test [cycles]` checks a transfer, a triangle readback and timeline
   ordering. `/bin/vk-test stress` runs two users on RADV beside a RadeonSI
   client.
